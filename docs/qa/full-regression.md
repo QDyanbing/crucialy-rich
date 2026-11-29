@@ -2,10 +2,10 @@
 
 ## 执行信息
 
-- 日期：2026-11-28
+- 日期：2026-11-29
 - 版本：`0.1.0`
 - 分支：`master`
-- 命令：`pnpm check:all`
+- 命令：`CI=true pnpm check:all`；初轮出现 1 项浏览器 flaky，修正测试等待后，以 `CI=true pnpm test:e2e --retries=0` 完整复验。
 
 ## 自动化结果
 
@@ -14,17 +14,18 @@
 | Prettier   | 通过 | 全仓文件格式一致                                                                               |
 | ESLint     | 通过 | 0 warning、0 error                                                                             |
 | TypeScript | 通过 | 根工程与 core/react/demo 包级检查全部通过                                                      |
-| Vitest     | 通过 | 367 个测试文件，2961 项测试                                                                    |
+| Vitest     | 通过 | 372 个测试文件，3011 项测试                                                                    |
 | Core 构建  | 通过 | ESM、source map、类型声明生成成功                                                              |
 | React 构建 | 通过 | ESM、source map、类型声明生成成功                                                              |
 | Demo 构建  | 通过 | Vite 生产构建成功                                                                              |
 | 包产物导入 | 通过 | 导出/声明、Clipboard、History、CodeBlock、Office、Native Input、Slash、Toolbar 与 ref 冒烟通过 |
-| Playwright | 通过 | Chromium 455 项测试                                                                            |
+| Playwright | 通过 | Chromium 455 项测试，CI 模式、2 worker、零重试                                                 |
 
 Demo 主 JS 产物约 524.54 KB，Vite 给出超过 500 KB 的非阻断分包提示；构建退出码为 0，本轮未调整打包策略。
 
 ## 核心路径
 
+- 2026-11-29 工程门禁与 CI 诊断回归通过：净增 50 项冒烟测试，覆盖真实包配置、安装脚本边界、工具链版本及 CI 策略。CI 模式实际使用 2 个 worker，失败截图/重试 Trace 的临时演练符合预期；旧 Slash 滚动测试补齐初始定位等待，桌面/手机各 20 次零重试通过，完整浏览器复验 455 项零重试通过。编辑器源码和发布 API 不变，新增 `yaml` 仅为开发依赖；远端新增上传步骤尚未验证。过程与边界见[安装门禁与 CI 诊断](./tooling-ci.md)。
 - 2026-11-28 Demo 宿主命令策略回归通过：图片选中或组合输入期间，外部格式、表格与工具栏操作不借用旧文字选区；执行入口与结果应用均校验当前状态。图片选中时保留撤销/重做，组合期间暂缓 History 和规范化，结束后恢复。新增 3 项策略单测及 8 项桌面/手机 Chromium 用例通过，禁用工具栏截图已检查。Core/React/ref API、模型和依赖不变；策略不保证任意异步回调安全，详见[外部控件验收](./editor-interactions.md#2026-11-28-demo-外部控件验收)。
 - 2026-11-25 图片块输入归属回归通过：受控 blockSelection 存在时，普通文字/Space/输入规则、粘贴及已识别格式快捷键不借用残留文字 Range；粘贴在读取/解析前停止，格式命令不进 Registry，不生成通知或 History。新增 2 个 React 文件 29 项测试，覆盖两种集成模式、扩展不调用及删除仍可用；新增 4 项 Chromium 验证桌面/手机残留 Range、普通键盘和 HTML/纯文本粘贴保持模型/高亮不变、点击文字后恢复编辑，以及 Delete/撤销恢复图片。构建包实挂验证快捷键/粘贴阻止与删除路径，手机选中态截图已检查。Core/React API 与 History 策略不变，不新增图片替换、全局权限锁或 ref 限制；见[图片块输入验收](./image.md#块选区输入归属验收)。
 - 2026-11-22 输入规则正文保留与真实 Space 回归通过：无序/有序列表和代码块转换只消费前缀，不再丢弃光标后的正文；列表保留 marks/链接，代码保持纯文本，空 data 与非法端点不生成规则事务。新增 8 个文件 52 项单测，覆盖五规则、跨格式/批量输入、Unicode/多行、邻段隔离、受控模式和 History；定向共 65 项单测与新增 14 项 Chromium 通过。真实 Space/Backquote 在桌面和手机触发转换后保留正文，一次撤销/重做完整恢复；React Space 的 keypress 分支补齐空格数据，Shift+Space 仍为文字，修饰键/取消/组合保护通过。构建包规则、合法光标与 History 往返通过，截图已检查，无主流程 pageerror。公开类型、模型、触发范围和 History 策略不变，不新增粘贴规则、Registry 权限或真机 IME 认证；详见[输入规则验收](./ime-shortcuts-input-rules.md)。

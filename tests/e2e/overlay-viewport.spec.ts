@@ -65,6 +65,7 @@ for (const width of [1280, 390]) {
       await page.keyboard.type("/");
       const menu = page.locator(".crucialy-floating-slash-menu");
       await expect(menu).toBeVisible();
+      await alignWithCaret(page);
       const before = await characterDocument(page);
       const history = await page.getByLabel("History 状态").textContent();
       const scroll = await page.evaluate(() => scrollY);
