@@ -6,6 +6,76 @@ const workflow = parse(
   readFileSync(new URL("../../.github/workflows/ci.yml", import.meta.url), "utf8"),
 );
 const job = workflow.jobs.quality;
+const manifest = JSON.parse(
+  readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
+);
+
+describe("CI compatibility and quality gates", () => {
+  it("pins the Playwright-compatible runner and scopes both cache keys", () => {
+    expect(job["runs-on"]).toBe("ubuntu-24.04");
+    expect(manifest.devDependencies["@playwright/test"]).toBe("1.52.0");
+    const cache = job.steps.find(
+      (step: { name: string }) => step.name === "Cache Playwright browsers",
+    );
+    const prefix = "${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-playwright-";
+    expect(cache.with.key).toBe(prefix + "${{ hashFiles('pnpm-lock.yaml') }}");
+    expect(cache.with["restore-keys"].trim()).toBe(prefix);
+  });
+
+  it("keeps CI runtime pins aligned with Volta and uses a frozen lockfile", () => {
+    const node = job.steps.find(
+      (step: { name: string }) => step.name === "Setup Node.js",
+    );
+    const pnpm = job.steps.find((step: { name: string }) => step.name === "Setup pnpm");
+    expect(String(node.with["node-version"])).toBe(manifest.volta.node);
+    expect(String(pnpm.with.version)).toBe(manifest.volta.pnpm);
+    expect(pnpm.with.run_install).toBe(false);
+    expect(
+      job.steps.find((step: { name: string }) => step.name === "Install dependencies")
+        .run,
+    ).toBe("pnpm install --frozen-lockfile");
+  });
+
+  it("keeps system dependency installation even when browser cache hits", () => {
+    const browser = job.steps.find(
+      (step: { name: string }) => step.name === "Install Playwright Chromium",
+    );
+    expect(browser.run).toBe("pnpm exec playwright install --with-deps chromium");
+    expect(browser.if).toBeUndefined();
+  });
+
+  it("does not bypass checks and keeps browser installation before e2e", () => {
+    const commands = job.steps.map((step: { run?: string }) => step.run);
+    const checks = commands.indexOf("pnpm check");
+    const browser = commands.indexOf(
+      "pnpm exec playwright install --with-deps chromium",
+    );
+    const e2e = commands.indexOf("pnpm test:e2e");
+    expect(checks).toBeGreaterThan(-1);
+    expect(browser).toBeGreaterThan(checks);
+    expect(e2e).toBeGreaterThan(browser);
+    expect(job["continue-on-error"]).not.toBe(true);
+    expect(
+      job.steps.every(
+        (step: { "continue-on-error"?: boolean }) => !step["continue-on-error"],
+      ),
+    ).toBe(true);
+    expect(manifest.scripts.check.split(" && ")).toEqual([
+      "pnpm format:check",
+      "pnpm lint",
+      "pnpm typecheck",
+      "pnpm typecheck:packages",
+      "pnpm test",
+      "pnpm build",
+      "pnpm test:packages",
+    ]);
+  });
+
+  it("runs on pushes and pull requests with read-only repository access", () => {
+    expect(Object.keys(workflow.on).sort()).toEqual(["pull_request", "push"]);
+    expect(workflow.permissions).toEqual({ contents: "read" });
+  });
+});
 
 describe("CI evidence and execution policy", () => {
   it("bounds the job and report upload duration", () => {

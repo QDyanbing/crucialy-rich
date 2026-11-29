@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
+import { parse } from "yaml";
 
 const readManifest = (path: string) =>
   JSON.parse(
@@ -7,6 +8,13 @@ const readManifest = (path: string) =>
   );
 
 describe("workspace scaffold", () => {
+  it("includes application and library directories in the actual workspace", () => {
+    const workspace = parse(
+      readFileSync(new URL("../../pnpm-workspace.yaml", import.meta.url), "utf8"),
+    );
+    expect(workspace.packages.sort()).toEqual(["apps/*", "packages/*"]);
+  });
+
   it.each([
     ["packages/core", "@crucialy-rich/core"],
     ["packages/react", "@crucialy-rich/react"],
