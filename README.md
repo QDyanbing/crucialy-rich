@@ -170,6 +170,8 @@ pnpm dev
 
 ## 质量门禁
 
+CI 使用固定 Ubuntu 24.04 runner；浏览器回归限制并发，并保留 7 天报告及失败截图/重试 Trace。执行预算、下载方式和上游失败边界见[测试策略](./docs/qa/test-strategy.md#ci-执行与诊断)。
+
 本地提交前建议执行：
 
 ```sh

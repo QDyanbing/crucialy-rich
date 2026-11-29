@@ -34,11 +34,23 @@
   - History 快照、entry 克隆、状态工厂、记录入口、batch 合并、查询 helper、undo/redo 栈转换、快捷键识别、history command 和 Block Type 生命周期。
 - 命令：`pnpm test`。
 
+工程冒烟会读取真实 package manifests 和工作区 YAML，验证包名、构建/类型脚本及本地依赖关系；安装脚本通过隔离子进程覆盖 Node/pnpm 上下界、预发布版本、非法后缀和安装器标识。另有配置测试校验 Volta、CI 版本、Ubuntu runner 与缓存键、锁文件安装、质量步骤顺序和报告保存策略。解析 YAML 使用精确版本的 `yaml` 开发依赖，不进入发布包。
+
 ## 浏览器测试
 
 - 工具：Playwright。
 - 范围：演示页面、模型/选区/command 调试、基础编辑、文字样式、链接、Heading/Quote、CodeBlock、Divider、列表、固定/悬浮 Toolbar、斜杠菜单、URL/本地图片、图片删除、纯文本/HTML/Markdown 粘贴、HTML 文字标记别名、链接元数据、嵌套列表、表格、图片与任务列表原生粘贴、基础表格结构操作、中文组合输入、编辑快捷键、Markdown 输入规则、选区恢复和 History 往返。
 - 命令：`pnpm test:e2e`。
+
+### CI 执行与诊断
+
+- runner 固定 `ubuntu-24.04`；命中浏览器缓存后仍安装系统依赖。升级 Playwright、runner 时需同步检查兼容性和配置回归用例。
+- CI 使用 2 个 worker，单项最多重试 2 次，浏览器总时限 20 分钟；整个 Quality Gates job 最多 45 分钟。预算是上限，不保证超时或取消时一定生成完整报告。
+- 本地保持默认并发、不自动重试、允许复用现有 Demo 服务；CI 不复用外部服务。
+- 失败时保存截图；首次重试录制 Trace。默认本地重试为 0，因此本地失败不一定有 Trace，可用 `pnpm test:e2e --retries=1` 复现。
+- 浏览器步骤成功或失败后，`Upload Playwright evidence` 上传 `playwright-report/` 和 `test-results/`，保留 7 天，上传最多 5 分钟。上游失败导致浏览器步骤跳过、任务取消时不上传；没有文件时只警告，不改写原测试结论。
+- 下载产物后，可执行 `pnpm exec playwright show-report <报告目录>` 或 `pnpm exec playwright show-trace <trace.zip>` 查看。报告可能含文档文字、DOM 与图片，请勿用敏感内容作为测试数据。
+- 排查时先看第一个失败步骤：浏览器依赖安装失败不等于编辑器用例失败。上传配置和门禁测试不能代替 GitHub runner 上的实际执行。
 
 ## 类型检查
 
