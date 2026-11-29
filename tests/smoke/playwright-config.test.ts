@@ -12,6 +12,16 @@ afterEach(() => {
 });
 
 describe("Playwright execution policy", () => {
+  it.each([false, true])("keeps failure evidence with CI=%s", async (ci) => {
+    const config = await loadConfig(ci);
+    expect(config.use).toMatchObject({
+      screenshot: "only-on-failure",
+      trace: "on-first-retry",
+      baseURL: "http://127.0.0.1:5173",
+    });
+    expect(config.reporter).toEqual([["list"], ["html", { open: "never" }]]);
+  });
+
   it("bounds CI concurrency and duration without allowing focused tests", async () => {
     const config = await loadConfig(true);
     expect(config.workers).toBe(2);
