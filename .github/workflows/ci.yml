@@ -14,7 +14,8 @@ permissions:
 jobs:
   quality:
     name: Quality Gates
-    runs-on: ubuntu-latest
+    # Keep the runner compatible with the pinned Playwright version.
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -41,9 +42,9 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-playwright-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
-            ${{ runner.os }}-playwright-
+            ${{ runner.os }}-${{ runner.arch }}-ubuntu-24.04-playwright-
 
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium

@@ -43,6 +43,8 @@ pnpm test:e2e:install
 
 CI 会自动安装 Playwright Chromium，本地需要手动执行一次。
 
+CI runner 固定为 `ubuntu-24.04`，与仓库锁定的 Playwright `1.52.0` 兼容。不要直接改为 `ubuntu-latest`：系统版本自动升级可能导致浏览器依赖安装失败。升级 runner 时需同时确认 Playwright 支持范围，并更新浏览器缓存键中的 Ubuntu 版本；缓存按操作系统、架构、Ubuntu 版本和锁文件隔离，命中后仍安装系统依赖。
+
 Linux 新机器如果缺少浏览器系统依赖，可以执行：
 
 ```sh
