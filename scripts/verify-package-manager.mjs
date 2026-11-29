@@ -42,7 +42,8 @@ if (!nodeVersion || !isInRange(nodeVersion, MIN_NODE, MAX_NODE)) {
 }
 
 const userAgent = process.env.npm_config_user_agent ?? "";
-const pnpmMatch = userAgent.match(/pnpm\/(\d+\.\d+\.\d+)/);
+const [packageManager] = userAgent.trim().split(/\s+/);
+const pnpmMatch = packageManager?.match(/^pnpm\/(\d.*)$/);
 
 if (!pnpmMatch) {
   fail(
