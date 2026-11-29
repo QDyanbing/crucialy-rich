@@ -16,6 +16,7 @@ jobs:
     name: Quality Gates
     # Keep the runner compatible with the pinned Playwright version.
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -50,4 +51,17 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Run e2e smoke
+        id: e2e
         run: pnpm test:e2e
+
+      - name: Upload Playwright evidence
+        if: ${{ !cancelled() && (steps.e2e.outcome == 'success' || steps.e2e.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        timeout-minutes: 5
+        with:
+          name: playwright-evidence
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: warn
