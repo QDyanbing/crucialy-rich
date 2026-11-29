@@ -4,7 +4,7 @@ const MIN_PNPM = [8, 6, 11];
 const MAX_PNPM = [9, 0, 0];
 
 const parseVersion = (value) => {
-  const match = value.match(/^v?(\d+)\.(\d+)\.(\d+)/);
+  const match = value.match(/^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);
 
   if (!match) {
     return null;
