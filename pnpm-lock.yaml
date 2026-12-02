@@ -38,6 +38,9 @@ importers:
       eslint-config-prettier:
         specifier: 10.1.5
         version: 10.1.5(eslint@9.28.0)
+      github-slugger:
+        specifier: 2.0.0
+        version: 2.0.0
       globals:
         specifier: 14.0.0
         version: 14.0.0
@@ -50,6 +53,9 @@ importers:
       marked:
         specifier: 18.0.13
         version: 18.0.13
+      parse5:
+        specifier: 8.0.1
+        version: 8.0.1
       prettier:
         specifier: 3.5.3
         version: 3.5.3
@@ -2213,6 +2219,10 @@ packages:
       dargs: 8.1.0
       meow: 12.1.1
       split2: 4.2.0
+    dev: true
+
+  /github-slugger@2.0.0:
+    resolution: {integrity: sha512-IaOQ9puYtjrkq7Y0Ygl9KDZnrf/aiUJYUpVf89y8kyaxbRG7Y1SrX/jaumrv81vc61+kiMempujsM3Yw7w5qcw==}
     dev: true
 
   /glob-parent@5.1.2:

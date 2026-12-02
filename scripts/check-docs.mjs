@@ -2,6 +2,8 @@ import { readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { marked } from "marked";
+import GithubSlugger from "github-slugger";
+import { parseFragment } from "parse5";
 
 const root = realpathSync(
   resolve(process.argv[2] ?? fileURLToPath(new URL("../", import.meta.url))),
@@ -33,6 +35,29 @@ function isInsideRoot(path) {
   );
 }
 
+function textContent(node) {
+  if (node.nodeName === "#text") return node.value;
+  if (node.tagName === "img")
+    return node.attrs.find((attr) => attr.name === "alt")?.value ?? "";
+  return (node.childNodes ?? []).map(textContent).join("");
+}
+
+const anchorCache = new Map();
+function readAnchors(path) {
+  if (anchorCache.has(path)) return anchorCache.get(path);
+  const anchors = new Set();
+  const slugger = new GithubSlugger();
+  marked.walkTokens(marked.lexer(readFileSync(path, "utf8")), (token) => {
+    if (token.type === "heading") {
+      anchors.add(
+        slugger.slug(textContent(parseFragment(marked.parseInline(token.text)))),
+      );
+    }
+  });
+  anchorCache.set(path, anchors);
+  return anchors;
+}
+
 const files = collectDocuments(root).sort();
 const failures = [];
 let links = 0;
@@ -43,6 +68,7 @@ for (const file of files) {
     if (/^[a-z][a-z\d+.-]*:/i.test(href) || href.startsWith("//")) return;
     links += 1;
     let target;
+    let fragment;
     try {
       const rootRelative = href.startsWith("/");
       const url = new URL(
@@ -50,7 +76,7 @@ for (const file of files) {
         pathToFileURL(rootRelative ? resolve(root, "README.md") : file),
       );
       target = fileURLToPath(url);
-      decodeURIComponent(url.hash.slice(1));
+      fragment = decodeURIComponent(url.hash.slice(1));
     } catch {
       failures.push(`${relative(root, file)}: ${href} -> 链接编码或 URL 非法`);
       return;
@@ -68,6 +94,13 @@ for (const file of files) {
       const stats = statSync(actualTarget);
       if (!stats.isFile() && !stats.isDirectory()) {
         failures.push(`${relative(root, file)}: ${href} -> 目标不是普通文件或目录`);
+      } else if (
+        fragment &&
+        stats.isFile() &&
+        /\.md$/i.test(actualTarget) &&
+        !readAnchors(actualTarget).has(fragment)
+      ) {
+        failures.push(`${relative(root, file)}: ${href} -> Markdown 锚点不存在`);
       }
     } catch {
       failures.push(`${relative(root, file)}: ${href} -> 目标不存在`);
