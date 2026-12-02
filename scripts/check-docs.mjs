@@ -71,7 +71,9 @@ function main() {
     marked.walkTokens(marked.lexer(source), (token) => {
       if (token.type === "heading") {
         anchors.add(
-          slugger.slug(textContent(parseFragment(marked.parseInline(token.text)))),
+          slugger.slug(
+            textContent(parseFragment(marked.Parser.parseInline(token.tokens))),
+          ),
         );
       }
     });

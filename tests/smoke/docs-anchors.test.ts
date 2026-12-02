@@ -2,6 +2,22 @@ import { describe, expect, it } from "vitest";
 import { runDocsCheck } from "./helpers/docs-check";
 
 describe("GitHub-style Markdown heading anchors", () => {
+  it("resolves reference-style links in headings before generating the slug", () => {
+    const result = runDocsCheck({
+      "README.md": "# [API][guide]\n\n[guide]: guide.md\n\n[标题](#api)",
+      "guide.md": "# 接口",
+    });
+    expect(result.status).toBe(0);
+  });
+
+  it("uses image alt text and decodes entities in heading labels", () => {
+    const result = runDocsCheck({
+      "README.md": "# ![图片](asset.png) &amp; **API**\n\n[标题](#图片--api)",
+      "asset.png": "fixture",
+    });
+    expect(result.status).toBe(0);
+  });
+
   it("supports Chinese, percent-encoded fragments and local self links", () => {
     const result = runDocsCheck({
       "README.md":
