@@ -1,9 +1,11 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { marked } from "marked";
 
-const root = resolve(process.argv[2] ?? fileURLToPath(new URL("../", import.meta.url)));
+const root = realpathSync(
+  resolve(process.argv[2] ?? fileURLToPath(new URL("../", import.meta.url))),
+);
 const excluded = new Set([
   ".git",
   "node_modules",
@@ -20,6 +22,15 @@ function collectDocuments(directory) {
     if (entry.isDirectory() && !excluded.has(entry.name)) return collectDocuments(path);
     return entry.isFile() && /\.md$/i.test(entry.name) ? [path] : [];
   });
+}
+
+function isInsideRoot(path) {
+  const pathFromRoot = relative(root, path);
+  return (
+    pathFromRoot !== ".." &&
+    !pathFromRoot.startsWith(`..${sep}`) &&
+    !isAbsolute(pathFromRoot)
+  );
 }
 
 const files = collectDocuments(root).sort();
@@ -44,8 +55,20 @@ for (const file of files) {
       failures.push(`${relative(root, file)}: ${href} -> 链接编码或 URL 非法`);
       return;
     }
+    if (!isInsideRoot(target)) {
+      failures.push(`${relative(root, file)}: ${href} -> 链接超出文档根目录`);
+      return;
+    }
     try {
-      statSync(target);
+      const actualTarget = realpathSync(target);
+      if (!isInsideRoot(actualTarget)) {
+        failures.push(`${relative(root, file)}: ${href} -> 符号链接超出文档根目录`);
+        return;
+      }
+      const stats = statSync(actualTarget);
+      if (!stats.isFile() && !stats.isDirectory()) {
+        failures.push(`${relative(root, file)}: ${href} -> 目标不是普通文件或目录`);
+      }
     } catch {
       failures.push(`${relative(root, file)}: ${href} -> 目标不存在`);
     }

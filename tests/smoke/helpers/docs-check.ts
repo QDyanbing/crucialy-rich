@@ -8,7 +8,10 @@ const script = fileURLToPath(
   new URL("../../../scripts/check-docs.mjs", import.meta.url),
 );
 
-export function runDocsCheck(files: Record<string, string>) {
+export function runDocsCheck(
+  files: Record<string, string>,
+  setup?: (root: string) => void,
+) {
   const root = mkdtempSync(join(tmpdir(), "rich-docs-"));
   try {
     for (const [path, contents] of Object.entries(files)) {
@@ -16,6 +19,7 @@ export function runDocsCheck(files: Record<string, string>) {
       mkdirSync(dirname(target), { recursive: true });
       writeFileSync(target, contents);
     }
+    setup?.(root);
     return spawnSync(process.execPath, [script, root], {
       encoding: "utf8",
       timeout: 5_000,
