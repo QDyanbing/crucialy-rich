@@ -42,16 +42,29 @@ function textContent(node) {
   return (node.childNodes ?? []).map(textContent).join("");
 }
 
+function visitElements(node, visit) {
+  if (node.tagName) visit(node);
+  for (const child of node.childNodes ?? []) visitElements(child, visit);
+}
+
 const anchorCache = new Map();
 function readAnchors(path) {
   if (anchorCache.has(path)) return anchorCache.get(path);
   const anchors = new Set();
   const slugger = new GithubSlugger();
-  marked.walkTokens(marked.lexer(readFileSync(path, "utf8")), (token) => {
+  const source = readFileSync(path, "utf8");
+  marked.walkTokens(marked.lexer(source), (token) => {
     if (token.type === "heading") {
       anchors.add(
         slugger.slug(textContent(parseFragment(marked.parseInline(token.text)))),
       );
+    }
+  });
+  visitElements(parseFragment(marked.parse(source)), (node) => {
+    for (const attr of node.attrs) {
+      if (attr.name === "id" || (node.tagName === "a" && attr.name === "name")) {
+        anchors.add(attr.value);
+      }
     }
   });
   anchorCache.set(path, anchors);
@@ -61,49 +74,59 @@ function readAnchors(path) {
 const files = collectDocuments(root).sort();
 const failures = [];
 let links = 0;
+function checkLink(file, href) {
+  if (/^[a-z][a-z\d+.-]*:/i.test(href) || href.startsWith("//")) return;
+  links += 1;
+  let target;
+  let fragment;
+  try {
+    const rootRelative = href.startsWith("/");
+    const url = new URL(
+      rootRelative ? `.${href}` : href,
+      pathToFileURL(rootRelative ? resolve(root, "README.md") : file),
+    );
+    target = fileURLToPath(url);
+    fragment = decodeURIComponent(url.hash.slice(1));
+  } catch {
+    failures.push(`${relative(root, file)}: ${href} -> 链接编码或 URL 非法`);
+    return;
+  }
+  if (!isInsideRoot(target)) {
+    failures.push(`${relative(root, file)}: ${href} -> 链接超出文档根目录`);
+    return;
+  }
+  try {
+    const actualTarget = realpathSync(target);
+    if (!isInsideRoot(actualTarget)) {
+      failures.push(`${relative(root, file)}: ${href} -> 符号链接超出文档根目录`);
+      return;
+    }
+    const stats = statSync(actualTarget);
+    if (!stats.isFile() && !stats.isDirectory()) {
+      failures.push(`${relative(root, file)}: ${href} -> 目标不是普通文件或目录`);
+    } else if (
+      fragment &&
+      stats.isFile() &&
+      /\.md$/i.test(actualTarget) &&
+      !readAnchors(actualTarget).has(fragment)
+    ) {
+      failures.push(`${relative(root, file)}: ${href} -> Markdown 锚点不存在`);
+    }
+  } catch {
+    failures.push(`${relative(root, file)}: ${href} -> 目标不存在`);
+  }
+}
+
 for (const file of files) {
   marked.walkTokens(marked.lexer(readFileSync(file, "utf8")), (token) => {
-    if (token.type !== "link" && token.type !== "image") return;
-    const href = token.href;
-    if (/^[a-z][a-z\d+.-]*:/i.test(href) || href.startsWith("//")) return;
-    links += 1;
-    let target;
-    let fragment;
-    try {
-      const rootRelative = href.startsWith("/");
-      const url = new URL(
-        rootRelative ? `.${href}` : href,
-        pathToFileURL(rootRelative ? resolve(root, "README.md") : file),
-      );
-      target = fileURLToPath(url);
-      fragment = decodeURIComponent(url.hash.slice(1));
-    } catch {
-      failures.push(`${relative(root, file)}: ${href} -> 链接编码或 URL 非法`);
-      return;
-    }
-    if (!isInsideRoot(target)) {
-      failures.push(`${relative(root, file)}: ${href} -> 链接超出文档根目录`);
-      return;
-    }
-    try {
-      const actualTarget = realpathSync(target);
-      if (!isInsideRoot(actualTarget)) {
-        failures.push(`${relative(root, file)}: ${href} -> 符号链接超出文档根目录`);
-        return;
-      }
-      const stats = statSync(actualTarget);
-      if (!stats.isFile() && !stats.isDirectory()) {
-        failures.push(`${relative(root, file)}: ${href} -> 目标不是普通文件或目录`);
-      } else if (
-        fragment &&
-        stats.isFile() &&
-        /\.md$/i.test(actualTarget) &&
-        !readAnchors(actualTarget).has(fragment)
-      ) {
-        failures.push(`${relative(root, file)}: ${href} -> Markdown 锚点不存在`);
-      }
-    } catch {
-      failures.push(`${relative(root, file)}: ${href} -> 目标不存在`);
+    if (token.type === "link" || token.type === "image") checkLink(file, token.href);
+    if (token.type === "html") {
+      visitElements(parseFragment(token.text), (node) => {
+        const attribute =
+          node.tagName === "a" ? "href" : node.tagName === "img" ? "src" : undefined;
+        const link = node.attrs.find((attr) => attr.name === attribute);
+        if (link) checkLink(file, link.value);
+      });
     }
   });
 }
