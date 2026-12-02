@@ -54,6 +54,7 @@
     "globals": "14.0.0",
     "jsdom": "29.1.1",
     "lint-staged": "15.5.2",
+    "marked": "18.0.13",
     "prettier": "3.5.3",
     "tsup": "8.5.0",
     "typescript": "5.8.3",
