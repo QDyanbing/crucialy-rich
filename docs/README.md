@@ -55,6 +55,7 @@
 
 ## 专项验收
 
+- [文档链接门禁](./qa/documentation.md)
 - [安装门禁与 CI 诊断](./qa/tooling-ci.md)
 - [命令式 ref 与范围通知](./qa/ref-command.md)
 - [0.1.0 全量回归](./qa/full-regression.md)、[0.1.0 发布验收](./qa/release.md)、[0.1.0 发布说明草稿](./release-notes/0.1.0.md)
