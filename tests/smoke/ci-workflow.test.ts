@@ -11,6 +11,16 @@ const manifest = JSON.parse(
 );
 
 describe("CI compatibility and quality gates", () => {
+  it("runs documentation validation through the same local and CI check chain", () => {
+    expect(manifest.scripts["check:docs"]).toBe("node ./scripts/check-docs.mjs");
+    expect(manifest.scripts["check:all"]).toBe("pnpm check && pnpm test:e2e");
+    expect(
+      manifest.scripts.check
+        .split(" && ")
+        .filter((command: string) => command === "pnpm check:docs"),
+    ).toHaveLength(1);
+  });
+
   it("pins the Playwright-compatible runner and scopes both cache keys", () => {
     expect(job["runs-on"]).toBe("ubuntu-24.04");
     expect(manifest.devDependencies["@playwright/test"]).toBe("1.52.0");
@@ -62,6 +72,7 @@ describe("CI compatibility and quality gates", () => {
     ).toBe(true);
     expect(manifest.scripts.check.split(" && ")).toEqual([
       "pnpm format:check",
+      "pnpm check:docs",
       "pnpm lint",
       "pnpm typecheck",
       "pnpm typecheck:packages",
