@@ -12,6 +12,7 @@
 
 ## 工程协作
 
+- [文档维护与链接检查](./development/documentation.md)
 - [提交规范](./development/commit-convention.md)
 - [脚手架补项清单](./development/scaffold-checklist.md)
 - [脚手架验收基线](./qa/scaffold-acceptance.md)

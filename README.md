@@ -167,6 +167,7 @@ pnpm dev
 - `pnpm format:check`：检查格式化状态。
 - `pnpm check`：聚合格式检查、代码检查、类型检查、单测和构建。
 - `pnpm check:all`：运行 `pnpm check` 和端到端冒烟测试。
+- `pnpm check:docs`：离线验证本地文档/图片链接、中文标题与显式锚点。
 
 ## 质量门禁
 
@@ -182,6 +183,7 @@ pnpm test:e2e
 `pnpm check` 包含：
 
 - `pnpm format:check`
+- `pnpm check:docs`
 - `pnpm lint`
 - `pnpm typecheck`
 - `pnpm typecheck:packages`
@@ -209,6 +211,7 @@ pnpm test:e2e
 - [工程结构](./docs/architecture/project-structure.md)
 - [环境要求](./docs/development/environment.md)
 - [初始化流程](./docs/development/initialization-flow.md)
+- [文档维护](./docs/development/documentation.md)
 - [脚手架补项清单](./docs/development/scaffold-checklist.md)
 - [文档模型](./docs/features/model.md)
 - [文字标记模型](./docs/features/marks.md)

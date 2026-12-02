@@ -60,6 +60,7 @@
 
 ## 代码质量
 
+- 文档检查：`pnpm check:docs`，覆盖本地文件、Markdown 标题及显式 HTML 锚点；范围与限制见[文档维护](../development/documentation.md)。
 - 代码检查：`pnpm lint`。
 - 格式检查：`pnpm format:check`。
 - 聚合检查：`pnpm check`。

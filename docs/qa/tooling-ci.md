@@ -29,3 +29,7 @@
 ## 限制
 
 本次在 macOS 上以 `CI=true` 验证执行策略，不是 Ubuntu 系统依赖安装证明。上一笔 runner 修复 `34a4475` 的 [GitHub CI 已成功](https://github.com/QDyanbing/crucialy-rich/actions/runs/46231581698)，本轮新增上传步骤尚未推送，不能据此宣称远端产物已验证。取消、job 超时、上传服务故障、浏览器启动失败时不保证有完整产物；本地正常默认不重试，未必有 Trace。安装门禁不是安全隔离，不新增发布或 tag。诊断方式见[测试策略](./test-strategy.md#ci-执行与诊断)。
+
+## 后续远端验证
+
+2026-12-02 核对：`4aa4ec0` 的 [GitHub CI 已通过](https://github.com/QDyanbing/crucialy-rich/actions/runs/46248210432)，Actions API 返回 `playwright-evidence` 产物存在且未过期，大小为 1548746 字节。此证据补足上文当时尚未推送的上传验证，不代表未来任务取消或上传服务异常时仍保证有报告。
