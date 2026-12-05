@@ -77,3 +77,24 @@ export function validatePackageEntries(manifest, files) {
   assert.ok(manifest.main.endsWith(".js"), "运行时入口必须为 JS");
   assert.ok(manifest.types.endsWith(".d.ts"), "声明入口必须为 .d.ts");
 }
+
+export function validatePackedDependencies(source, packed, coreVersion) {
+  for (const section of ["dependencies", "optionalDependencies", "peerDependencies"]) {
+    const expected = { ...source[section] };
+    if (expected["@crucialy-rich/core"] === "workspace:^") {
+      expected["@crucialy-rich/core"] = `^${coreVersion}`;
+    }
+    for (const [name, version] of Object.entries(packed[section] ?? {})) {
+      assert.equal(typeof version, "string");
+      assert.ok(
+        !/^(workspace:|file:|link:|portal:|\.\.?\/|\/)/.test(version),
+        `发布依赖仍为本地路径：${name}`,
+      );
+    }
+    assert.deepEqual(
+      packed[section] ?? {},
+      expected,
+      `${section} 与预期发布依赖不一致`,
+    );
+  }
+}
