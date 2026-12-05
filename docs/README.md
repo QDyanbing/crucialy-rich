@@ -12,6 +12,7 @@
 
 ## 工程协作
 
+- [发布包验收](./development/package-artifacts.md)
 - [文档维护与链接检查](./development/documentation.md)
 - [提交规范](./development/commit-convention.md)
 - [脚手架补项清单](./development/scaffold-checklist.md)

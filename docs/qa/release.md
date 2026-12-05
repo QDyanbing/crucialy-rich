@@ -15,6 +15,7 @@
 - [x] React 到 core 使用 `workspace:^`，打包时生成兼容版本范围。
 - [x] `pnpm check:all` 全部通过。
 - [x] 公开包构建产物可以被 Node.js 导入。
+- [x] 增加真实 tarball 文件、依赖转换、包内 README 和独立 ESM/SSR/NodeNext 消费验收；流程与限制见[发布包验收](../development/package-artifacts.md)。
 - [x] 安装、构建、组件 API 和已知边界已有中文说明。
 - [x] `0.1.0` Release Notes 草稿已生成。
 - [ ] 创建 Git tag。

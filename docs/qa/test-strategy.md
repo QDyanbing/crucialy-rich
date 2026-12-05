@@ -57,6 +57,7 @@
 - 工具：TypeScript。
 - 全仓范围：根工程、packages 和演示应用，命令为 `pnpm typecheck`。
 - 包级契约：逐个运行工作区项目声明的类型检查脚本，命令为 `pnpm typecheck:packages`。
+- 归档消费：`pnpm test:tarballs` 在构建后真实 pack，检查文件与元信息，再从临时消费项目运行 ESM/SSR 与严格 NodeNext 类型夹具，不使用工作区的 core/react 源码别名。外部依赖复用锁定安装，不代替全新 registry 安装；详见[发布包验收](../development/package-artifacts.md)。
 
 ## 代码质量
 
