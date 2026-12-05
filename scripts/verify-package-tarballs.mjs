@@ -1,8 +1,20 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, mkdir, readdir, readFile, rm } from "node:fs/promises";
+import {
+  mkdtemp,
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+  cp,
+  symlink,
+  lstat,
+  realpath,
+} from "node:fs/promises";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { resolve } from "node:path";
+import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   readPackageArchive,
@@ -16,6 +28,10 @@ import {
 const root = fileURLToPath(new URL("../", import.meta.url));
 const temporary = await mkdtemp(resolve(tmpdir(), "rich-tarballs-"));
 try {
+  const consumer = resolve(temporary, "consumer");
+  await cp(resolve(root, "tests/fixtures/tarball-consumer"), consumer, {
+    recursive: true,
+  });
   const core = JSON.parse(
     await readFile(resolve(root, "packages/core/package.json"), "utf8"),
   );
@@ -55,10 +71,55 @@ try {
       license,
       await readFile(resolve(directory, "README.md"), "utf8"),
     );
+    const installed = resolve(consumer, "node_modules", "@crucialy-rich", name);
+    for (const [path, content] of Object.entries(files)) {
+      const target = resolve(installed, path);
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, content);
+    }
+    assert.equal((await lstat(installed)).isSymbolicLink(), false);
     console.log(
       `Tarball verified: ${packed.name}@${packed.version} (${Object.keys(files).length} files)`,
     );
   }
+  const require = createRequire(resolve(root, "packages/react/package.json"));
+  for (const name of [
+    "react",
+    "react-dom",
+    "@types/react",
+    "@types/react-dom",
+    "marked",
+    "parse5",
+  ]) {
+    const target = resolve(consumer, "node_modules", name);
+    await mkdir(dirname(target), { recursive: true });
+    const owner = ["react", "react-dom"].includes(name) ? "packages/react" : ".";
+    await symlink(
+      await realpath(resolve(root, owner, "node_modules", name)),
+      target,
+      "dir",
+    );
+  }
+  const options = {
+    cwd: consumer,
+    timeout: 30_000,
+    stdio: "pipe",
+    encoding: "utf8",
+    env: { ...process.env, NODE_PATH: "", NODE_OPTIONS: "" },
+  };
+  execFileSync(process.execPath, [resolve(consumer, "runtime.mjs")], options);
+  execFileSync(
+    process.execPath,
+    [
+      require.resolve("typescript/bin/tsc"),
+      "--project",
+      resolve(consumer, "tsconfig.json"),
+      "--pretty",
+      "false",
+    ],
+    options,
+  );
+  console.log("Tarball consumer verified: ESM, SSR and NodeNext declarations.");
 } finally {
   await rm(temporary, { recursive: true, force: true });
 }
