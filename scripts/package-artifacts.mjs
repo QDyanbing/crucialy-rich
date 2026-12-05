@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { list } from "tar";
 
 export const requiredPackageFiles = [
   "package.json",
@@ -8,6 +9,12 @@ export const requiredPackageFiles = [
   "dist/index.js.map",
   "dist/index.d.ts",
 ];
+
+function packageFilePath(path) {
+  assert.ok(path.startsWith("package/"), "归档必须使用 package 前缀");
+  const local = path.slice("package/".length);
+  return local.startsWith("./") ? local.slice(2) : local;
+}
 
 export function validateArchiveEntries(entries) {
   const seen = new Set();
@@ -19,8 +26,7 @@ export function validateArchiveEntries(entries) {
     )
       continue;
     assert.equal(entry.type, "File", "归档只能包含普通文件");
-    assert.ok(entry.path.startsWith("package/"), "归档必须使用 package 前缀");
-    const path = entry.path.slice("package/".length);
+    const path = packageFilePath(entry.path);
     assert.ok(requiredPackageFiles.includes(path), `归档出现非发布文件：${entry.path}`);
     assert.ok(!seen.has(path), `归档路径重复：${path}`);
     assert.ok(
@@ -140,4 +146,35 @@ export function validatePackedLegalFiles(files, license, readme) {
     "源 README 不能为空",
   );
   assert.equal(files["README.md"], readme, "打包 README 与源文件不一致");
+}
+
+export async function readPackageArchive(file) {
+  const entries = [];
+  const files = {};
+  let bytes = 0;
+  await list({
+    file,
+    strict: true,
+    async onEntry(entry) {
+      entries.push({ path: entry.path, type: entry.type, size: entry.size });
+      if (entry.type === "Directory") return;
+      assert.equal(entry.type, "File", "归档只能包含普通文件");
+      const path = packageFilePath(entry.path);
+      assert.ok(
+        requiredPackageFiles.includes(path),
+        `归档出现非发布文件：${entry.path}`,
+      );
+      assert.ok(!Object.hasOwn(files, path), `归档路径重复：${path}`);
+      bytes += entry.size;
+      assert.ok(
+        entry.size <= 8 * 1024 * 1024 && bytes <= 32 * 1024 * 1024,
+        "归档内容超过验收预算",
+      );
+      files[path] = new TextDecoder("utf-8", { fatal: true }).decode(
+        await entry.bytes(),
+      );
+    },
+  });
+  validateArchiveEntries(entries);
+  return files;
 }

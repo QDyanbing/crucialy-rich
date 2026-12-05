@@ -2,6 +2,18 @@ import { describe, expect, it } from "vitest";
 import { archiveEntries, runPackageCheck } from "./helpers/package-artifacts";
 
 describe("tarball inventory policy", () => {
+  it("accepts the pnpm dot-slash spelling but rejects canonical path duplicates", () => {
+    const entries = archiveEntries().map((entry) => ({
+      ...entry,
+      path: entry.path.replace("package/", "package/./"),
+    }));
+    expect(runPackageCheck("validateArchiveEntries", entries).status).toBe(0);
+    expect(
+      runPackageCheck("validateArchiveEntries", [...entries, archiveEntries()[0]])
+        .status,
+    ).toBe(1);
+  });
+
   it("requires only the six public package files", () => {
     expect(runPackageCheck("validateArchiveEntries", archiveEntries()).status).toBe(0);
   });
