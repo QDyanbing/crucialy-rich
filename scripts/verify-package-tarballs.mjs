@@ -78,6 +78,16 @@ try {
       await writeFile(target, content);
     }
     assert.equal((await lstat(installed)).isSymbolicLink(), false);
+    execFileSync(
+      process.execPath,
+      [resolve(root, "scripts/check-docs.mjs"), "--root", installed],
+      {
+        cwd: root,
+        timeout: 30_000,
+        stdio: "pipe",
+        encoding: "utf8",
+      },
+    );
     console.log(
       `Tarball verified: ${packed.name}@${packed.version} (${Object.keys(files).length} files)`,
     );
