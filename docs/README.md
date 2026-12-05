@@ -56,6 +56,7 @@
 
 ## 专项验收
 
+- [真实发布包验收](./qa/package-artifacts.md)
 - [文档链接门禁](./qa/documentation.md)
 - [安装门禁与 CI 诊断](./qa/tooling-ci.md)
 - [命令式 ref 与范围通知](./qa/ref-command.md)
