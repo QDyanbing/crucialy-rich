@@ -13,6 +13,9 @@ const manifest = JSON.parse(
 describe("CI compatibility and quality gates", () => {
   it("runs documentation validation through the same local and CI check chain", () => {
     expect(manifest.scripts["check:docs"]).toBe("node ./scripts/check-docs.mjs");
+    expect(manifest.scripts["test:tarballs"]).toBe(
+      "node ./scripts/verify-package-tarballs.mjs",
+    );
     expect(manifest.scripts["check:all"]).toBe("pnpm check && pnpm test:e2e");
     expect(
       manifest.scripts.check
@@ -79,6 +82,7 @@ describe("CI compatibility and quality gates", () => {
       "pnpm test",
       "pnpm build",
       "pnpm test:packages",
+      "pnpm test:tarballs",
     ]);
   });
 
