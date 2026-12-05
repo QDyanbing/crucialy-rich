@@ -127,3 +127,17 @@ export function validatePackedSourceMap(bundle, map) {
   assert.equal(typeof map.mappings, "string");
   assert.ok(map.mappings.length > 0, "source map 缺少 mappings");
 }
+
+export function validatePackedLegalFiles(files, license, readme) {
+  assert.ok(
+    typeof license === "string" && license.includes("MIT License"),
+    "源许可证缺少 MIT 标题",
+  );
+  assert.ok(license.includes("Permission is hereby granted"), "源许可证正文不完整");
+  assert.equal(files.LICENSE, license, "打包许可证与仓库许可证不一致");
+  assert.ok(
+    typeof readme === "string" && readme.trim().length > 0,
+    "源 README 不能为空",
+  );
+  assert.equal(files["README.md"], readme, "打包 README 与源文件不一致");
+}
