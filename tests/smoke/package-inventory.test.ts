@@ -2,12 +2,24 @@ import { describe, expect, it } from "vitest";
 import { archiveEntries, runPackageCheck } from "./helpers/package-artifacts";
 
 describe("tarball inventory policy", () => {
-  it("accepts the pnpm dot-slash spelling but rejects canonical path duplicates", () => {
+  it("accepts the pnpm dot-slash alias only when header sizes match", () => {
     const entries = archiveEntries().map((entry) => ({
       ...entry,
       path: entry.path.replace("package/", "package/./"),
     }));
     expect(runPackageCheck("validateArchiveEntries", entries).status).toBe(0);
+    expect(
+      runPackageCheck("validateArchiveEntries", [...entries, archiveEntries()[0]])
+        .status,
+    ).toBe(0);
+    expect(
+      runPackageCheck("validateArchiveEntries", [
+        ...entries,
+        archiveEntries()[0],
+        entries[0],
+      ]).status,
+    ).toBe(1);
+    entries[0]!.size = 2;
     expect(
       runPackageCheck("validateArchiveEntries", [...entries, archiveEntries()[0]])
         .status,

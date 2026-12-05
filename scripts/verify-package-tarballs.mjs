@@ -27,12 +27,16 @@ try {
     );
     const destination = resolve(temporary, name);
     await mkdir(destination);
-    execFileSync("pnpm", ["pack", "--pack-destination", destination], {
-      cwd: directory,
-      timeout: 120_000,
-      stdio: "pipe",
-      env: { ...process.env, npm_config_ignore_scripts: "true" },
-    });
+    execFileSync(
+      "pnpm",
+      ["--dir", directory, "pack", "--pack-destination", destination],
+      {
+        cwd: root,
+        timeout: 120_000,
+        stdio: "pipe",
+        env: { ...process.env, npm_config_ignore_scripts: "true" },
+      },
+    );
     const archives = (await readdir(destination)).filter((file) =>
       file.endsWith(".tgz"),
     );

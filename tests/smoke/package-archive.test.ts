@@ -1,12 +1,12 @@
 import { mkdtemp, mkdir, writeFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve, dirname } from "node:path";
-import { create } from "tar";
+import { create, replace } from "tar";
 import { describe, expect, it } from "vitest";
 import { archiveEntries, runPackageCheck } from "./helpers/package-artifacts";
 
 describe("real tarball reader", () => {
-  it.each(["valid", "unexpected", "symlink", "corrupt"])(
+  it.each(["valid", "unexpected", "symlink", "corrupt", "alias", "conflict"])(
     "validates a %s archive without extracting it",
     async (kind) => {
       const root = await mkdtemp(resolve(tmpdir(), "rich-archive-test-"));
@@ -26,13 +26,25 @@ describe("real tarball reader", () => {
         }
         const archive = resolve(root, "package.tgz");
         await create(
-          { file: archive, cwd: root, prefix: "package", gzip: true },
+          {
+            file: archive,
+            cwd: root,
+            prefix: "package",
+            gzip: !["alias", "conflict"].includes(kind),
+          },
           paths,
         );
+        if (["alias", "conflict"].includes(kind)) {
+          if (kind === "conflict")
+            await writeFile(resolve(root, "dist/index.js"), "changed");
+          await replace({ file: archive, cwd: root, prefix: "package/./" }, [
+            "dist/index.js",
+          ]);
+        }
         if (kind === "corrupt") await writeFile(archive, "not a tar archive");
         const result = runPackageCheck("readPackageArchive", archive);
         expect(result.error).toBeUndefined();
-        expect(result.status).toBe(kind === "valid" ? 0 : 1);
+        expect(result.status).toBe(["valid", "alias"].includes(kind) ? 0 : 1);
       } finally {
         await rm(root, { recursive: true, force: true });
       }

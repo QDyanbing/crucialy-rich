@@ -17,7 +17,8 @@ function packageFilePath(path) {
 }
 
 export function validateArchiveEntries(entries) {
-  const seen = new Set();
+  const seen = new Map();
+  const rawPaths = new Set();
   let bytes = 0;
   for (const entry of entries) {
     if (
@@ -26,9 +27,15 @@ export function validateArchiveEntries(entries) {
     )
       continue;
     assert.equal(entry.type, "File", "归档只能包含普通文件");
+    assert.ok(!rawPaths.has(entry.path), `归档路径重复：${entry.path}`);
+    rawPaths.add(entry.path);
     const path = packageFilePath(entry.path);
     assert.ok(requiredPackageFiles.includes(path), `归档出现非发布文件：${entry.path}`);
-    assert.ok(!seen.has(path), `归档路径重复：${path}`);
+    const previous = seen.get(path);
+    if (previous) {
+      assert.notEqual(previous.path, entry.path, `归档路径重复：${path}`);
+      assert.equal(previous.size, entry.size, `归档别名内容大小不一致：${path}`);
+    }
     assert.ok(
       Number.isSafeInteger(entry.size) &&
         entry.size >= 0 &&
@@ -36,12 +43,12 @@ export function validateArchiveEntries(entries) {
       "单文件大小超过验收预算",
     );
     bytes += entry.size;
-    seen.add(path);
+    seen.set(path, entry);
   }
   assert.ok(bytes <= 32 * 1024 * 1024, "归档总大小超过验收预算");
   for (const path of requiredPackageFiles)
     assert.ok(seen.has(path), `归档缺少文件：${path}`);
-  return [...seen];
+  return [...seen.keys()];
 }
 
 export function validatePackageIdentity(source, packed) {
@@ -164,15 +171,17 @@ export async function readPackageArchive(file) {
         requiredPackageFiles.includes(path),
         `归档出现非发布文件：${entry.path}`,
       );
-      assert.ok(!Object.hasOwn(files, path), `归档路径重复：${path}`);
       bytes += entry.size;
       assert.ok(
         entry.size <= 8 * 1024 * 1024 && bytes <= 32 * 1024 * 1024,
         "归档内容超过验收预算",
       );
-      files[path] = new TextDecoder("utf-8", { fatal: true }).decode(
+      const content = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
         await entry.bytes(),
       );
+      if (Object.hasOwn(files, path))
+        assert.equal(files[path], content, `归档别名内容不一致：${path}`);
+      files[path] = content;
     },
   });
   validateArchiveEntries(entries);
