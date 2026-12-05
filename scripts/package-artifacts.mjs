@@ -12,3 +12,30 @@ export function validatePackageIdentity(source, packed) {
   assert.equal(packed.sideEffects, false, "公开包必须保留 sideEffects: false");
   assert.equal(packed.publishConfig?.access, "public", "公开包必须声明 public access");
 }
+
+export function validatePackageEntries(manifest, files) {
+  const root = manifest.exports?.["."];
+  assert.deepEqual(
+    Object.keys(manifest.exports ?? {}).sort(),
+    [".", "./package.json"],
+    "公开 exports 范围发生变化",
+  );
+  assert.equal(Object.keys(root ?? {})[0], "types", "types 条件必须优先");
+  assert.equal(root?.import, manifest.main, "import 与 main 不一致");
+  assert.equal(root?.default, manifest.main, "default 与 main 不一致");
+  assert.equal(root?.types, manifest.types, "types 入口不一致");
+  assert.equal(manifest.module, manifest.main, "module 与 main 不一致");
+  assert.equal(manifest.exports["./package.json"], "./package.json");
+  for (const path of [manifest.main, manifest.module, manifest.types]) {
+    assert.equal(typeof path, "string", "入口必须是字符串");
+    assert.ok(
+      path.startsWith("./dist/") &&
+        !/[\\%?#:]/.test(path) &&
+        !path.split("/").includes(".."),
+      "入口必须位于 dist 内",
+    );
+    assert.ok(files.includes(path.slice(2)), `归档缺少入口：${path}`);
+  }
+  assert.ok(manifest.main.endsWith(".js"), "运行时入口必须为 JS");
+  assert.ok(manifest.types.endsWith(".d.ts"), "声明入口必须为 .d.ts");
+}
