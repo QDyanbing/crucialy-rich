@@ -1,5 +1,43 @@
 import assert from "node:assert/strict";
 
+export const requiredPackageFiles = [
+  "package.json",
+  "README.md",
+  "LICENSE",
+  "dist/index.js",
+  "dist/index.js.map",
+  "dist/index.d.ts",
+];
+
+export function validateArchiveEntries(entries) {
+  const seen = new Set();
+  let bytes = 0;
+  for (const entry of entries) {
+    if (
+      entry.type === "Directory" &&
+      ["package/", "package/dist/"].includes(entry.path)
+    )
+      continue;
+    assert.equal(entry.type, "File", "归档只能包含普通文件");
+    assert.ok(entry.path.startsWith("package/"), "归档必须使用 package 前缀");
+    const path = entry.path.slice("package/".length);
+    assert.ok(requiredPackageFiles.includes(path), `归档出现非发布文件：${entry.path}`);
+    assert.ok(!seen.has(path), `归档路径重复：${path}`);
+    assert.ok(
+      Number.isSafeInteger(entry.size) &&
+        entry.size >= 0 &&
+        entry.size <= 8 * 1024 * 1024,
+      "单文件大小超过验收预算",
+    );
+    bytes += entry.size;
+    seen.add(path);
+  }
+  assert.ok(bytes <= 32 * 1024 * 1024, "归档总大小超过验收预算");
+  for (const path of requiredPackageFiles)
+    assert.ok(seen.has(path), `归档缺少文件：${path}`);
+  return [...seen];
+}
+
 export function validatePackageIdentity(source, packed) {
   assert.match(source.name, /^@crucialy-rich\/(core|react)$/);
   assert.match(source.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/);

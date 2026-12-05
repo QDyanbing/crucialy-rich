@@ -12,6 +12,17 @@ export function packageManifest(name = "core") {
   );
 }
 
+export function archiveEntries() {
+  return [
+    "package.json",
+    "README.md",
+    "LICENSE",
+    "dist/index.js",
+    "dist/index.js.map",
+    "dist/index.d.ts",
+  ].map((path) => ({ path: `package/${path}`, type: "File", size: 1 }));
+}
+
 export function runPackageCheck(method: string, ...args: unknown[]) {
   return spawnSync(
     process.execPath,
