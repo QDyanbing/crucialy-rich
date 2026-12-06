@@ -33,7 +33,7 @@ export function runPackageCheck(method: string, ...args: unknown[]) {
     import { readFileSync } from "node:fs";
     const checks = await import(${JSON.stringify(moduleUrl.href)});
     const { method, args } = JSON.parse(readFileSync(0, "utf8"));
-    try { await checks[method](...args); }
+    try { const result = await checks[method](...args); if (result !== undefined) console.log(JSON.stringify(result)); }
     catch (error) { console.error(error.message); process.exitCode = 1; }
   `,
     ],

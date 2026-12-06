@@ -85,6 +85,38 @@ export function validateReleaseAlignment(root, manifests) {
   }
 }
 
+export function createConsumerDependencies(manifests) {
+  const publicNames = new Set(["@crucialy-rich/core", "@crucialy-rich/react"]);
+  const dependencies = [];
+  for (const manifest of manifests) {
+    for (const section of [
+      "dependencies",
+      "optionalDependencies",
+      "peerDependencies",
+    ]) {
+      for (const [name, range] of Object.entries(manifest[section] ?? {})) {
+        if (publicNames.has(name)) continue;
+        assert.match(
+          name,
+          /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/,
+          "依赖名必须是安全的包名",
+        );
+        assert.ok(
+          typeof range === "string" && range.length > 0,
+          `依赖范围非法：${name}`,
+        );
+        dependencies.push({ name, range, owner: manifest.name, section });
+      }
+    }
+  }
+  return dependencies.sort(
+    (left, right) =>
+      left.name.localeCompare(right.name) ||
+      left.owner.localeCompare(right.owner) ||
+      left.section.localeCompare(right.section),
+  );
+}
+
 export function validatePackageEntries(manifest, files) {
   const root = manifest.exports?.["."];
   assert.deepEqual(
