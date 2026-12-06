@@ -64,6 +64,27 @@ export function validatePackageIdentity(source, packed) {
   assert.equal(packed.publishConfig?.access, "public", "公开包必须声明 public access");
 }
 
+export function validateReleaseAlignment(root, manifests) {
+  assert.deepEqual(
+    manifests.map((manifest) => manifest.name).sort(),
+    ["@crucialy-rich/core", "@crucialy-rich/react"],
+    "必须验证且仅验证两个公开包",
+  );
+  for (const manifest of manifests) {
+    assert.equal(
+      manifest.version,
+      root.version,
+      `${manifest.name} 与发布候选版本不一致`,
+    );
+    assert.equal(
+      manifest.engines?.node,
+      root.engines?.node,
+      `${manifest.name} 与根 Node 范围不一致`,
+    );
+    assert.equal(manifest.license, root.license, `${manifest.name} 与根协议不一致`);
+  }
+}
+
 export function validatePackageEntries(manifest, files) {
   const root = manifest.exports?.["."];
   assert.deepEqual(
