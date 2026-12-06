@@ -23,6 +23,9 @@ import {
   validatePackedDependencies,
   validatePackedSourceMap,
   validatePackedLegalFiles,
+  validateReleaseAlignment,
+  createConsumerDependencies,
+  validateInstalledDependency,
 } from "./package-artifacts.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -32,9 +35,20 @@ try {
   await cp(resolve(root, "tests/fixtures/tarball-consumer"), consumer, {
     recursive: true,
   });
-  const core = JSON.parse(
-    await readFile(resolve(root, "packages/core/package.json"), "utf8"),
+  const rootManifest = JSON.parse(
+    await readFile(resolve(root, "package.json"), "utf8"),
   );
+  const sources = await Promise.all(
+    ["core", "react"].map(async (name) =>
+      JSON.parse(
+        await readFile(resolve(root, "packages", name, "package.json"), "utf8"),
+      ),
+    ),
+  );
+  validateReleaseAlignment(rootManifest, sources);
+  const core = sources.find((manifest) => manifest.name === "@crucialy-rich/core");
+  const packedManifests = [];
+  const owners = new Map();
   const license = await readFile(resolve(root, "LICENSE"), "utf8");
   for (const name of ["core", "react"]) {
     const directory = resolve(root, "packages", name);
@@ -71,6 +85,8 @@ try {
       license,
       await readFile(resolve(directory, "README.md"), "utf8"),
     );
+    packedManifests.push(packed);
+    owners.set(packed.name, directory);
     const installed = resolve(consumer, "node_modules", "@crucialy-rich", name);
     for (const [path, content] of Object.entries(files)) {
       const target = resolve(installed, path);
@@ -93,22 +109,32 @@ try {
     );
   }
   const require = createRequire(resolve(root, "packages/react/package.json"));
-  for (const name of [
-    "react",
-    "react-dom",
-    "@types/react",
-    "@types/react-dom",
-    "marked",
-    "parse5",
-  ]) {
+  const supplied = new Map();
+  for (const request of createConsumerDependencies(packedManifests)) {
+    const directory = await realpath(
+      resolve(owners.get(request.owner), "node_modules", request.name),
+    );
+    const manifest = JSON.parse(
+      await readFile(resolve(directory, "package.json"), "utf8"),
+    );
+    validateInstalledDependency(request, manifest);
+    if (supplied.has(request.name)) {
+      assert.equal(
+        supplied.get(request.name).version,
+        manifest.version,
+        `单版本消费场景依赖冲突：${request.name}`,
+      );
+      continue;
+    }
+    const target = resolve(consumer, "node_modules", request.name);
+    await mkdir(dirname(target), { recursive: true });
+    await symlink(directory, target, "dir");
+    supplied.set(request.name, { version: manifest.version, directory });
+  }
+  for (const name of ["@types/react", "@types/react-dom"]) {
     const target = resolve(consumer, "node_modules", name);
     await mkdir(dirname(target), { recursive: true });
-    const owner = ["react", "react-dom"].includes(name) ? "packages/react" : ".";
-    await symlink(
-      await realpath(resolve(root, owner, "node_modules", name)),
-      target,
-      "dir",
-    );
+    await symlink(await realpath(resolve(root, "node_modules", name)), target, "dir");
   }
   const options = {
     cwd: consumer,
