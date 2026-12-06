@@ -21,9 +21,21 @@ pnpm test:tarballs
 
 ## 消费验证
 
-将两个归档的已验证文件还原到临时项目的 `node_modules/@crucialy-rich/...`，这两个目录不是工作区源码符号链接。复用已安装的 marked、parse5、React/ReactDOM 及 React 类型依赖，通过独立 Node 进程验证 ESM 导入、SSR 中文内容和私有 source 子路径拒绝；再用 TypeScript NodeNext、严格类型和 `skipLibCheck: false` 验证真实发布声明。类型夹具不继承仓库 paths alias，并保留错误赋值断言，避免声明悄悄退化为 any。
+打包前检查两个公开包与根候选的版本、Node 范围和协议一致。将归档的已验证文件还原到临时项目的 `node_modules/@crucialy-rich/...`，这两个目录不是工作区源码符号链接，运行时还检查解析出的公开入口位于消费项目内。
+
+外部依赖只从打包后 manifests 的 `dependencies`、`optionalDependencies` 和 `peerDependencies` 生成，不注入 devDependencies。每个依赖从声明它的源包安装目录获取，校验真实包名和版本是否满足声明；范围判断采用精确版本的根开发依赖 semver。内部 core/react 使用归档文件，不回退到工作区源码。React 类型包是类型夹具的显式开发输入，与运行时依赖名单分开维护。
+
+当前提供全部已声明可选依赖，不测试可选依赖缺失或平台差异场景。多个公开包要求同名依赖时，保留每个范围校验，并要求本次单版本消费场景选中的实际版本一致；不做嵌套依赖安装或自动求解。仅支持 registry semver 范围，npm alias、git 和本地路径规格不属于该验收场景。
+
+通过独立 Node 进程验证 ESM 导入、SSR 中文内容和私有 source 子路径拒绝。额外检查消费者不能导入 tar、typescript 等未声明开发工具；移除 parse5 链接后，新进程必须因该依赖缺失而拒绝导入 core，不能因为别的错误碰巧失败。恢复链接后重新验证正常消费。
+
+TypeScript 分别用 NodeNext、Bundler 解析模式、严格类型和 `skipLibCheck: false` 验证真实发布声明。两种模式共享 JSX/ref/onChange 夹具，不继承仓库 paths alias，并保留错误赋值断言，避免声明悄悄退化为 any。Bundler 解析通过不等于已经运行所有打包器。
 
 这不是离线 `pnpm install` 或 registry 全新安装证明：外部依赖通过符号链接复用锁文件中的版本，没有测试任意 React 18/19 组合或所有构建工具。原有 `test:packages` 功能冒烟继续保留。
+
+## 失败诊断
+
+子命令错误标明打包、包内文档、正常消费、缺依赖反例、恢复消费或具体类型配置，保留 stdout/stderr 文本和退出码、缺命令或超时原因。类型错误不会隐藏在 Buffer 字节转储中；整个步骤仍失败，不因为诊断包装而重试或跳过。归档结构/元信息断言仍保留原始错误。
 
 ## 清理与限制
 
