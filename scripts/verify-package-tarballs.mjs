@@ -11,6 +11,7 @@ import {
   symlink,
   lstat,
   realpath,
+  unlink,
 } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -144,6 +145,23 @@ try {
     env: { ...process.env, NODE_PATH: "", NODE_OPTIONS: "" },
   };
   execFileSync(process.execPath, [resolve(consumer, "runtime.mjs")], options);
+  const parse5 = supplied.get("parse5");
+  assert.ok(parse5, "缺依赖反例需要声明并提供 parse5");
+  const parse5Link = resolve(consumer, "node_modules/parse5");
+  await unlink(parse5Link);
+  try {
+    execFileSync(
+      process.execPath,
+      [resolve(consumer, "missing-dependency.mjs")],
+      options,
+    );
+  } finally {
+    await symlink(parse5.directory, parse5Link, "dir");
+  }
+  execFileSync(process.execPath, [resolve(consumer, "runtime.mjs")], options);
+  console.log(
+    "Tarball negative controls verified: missing dependency and no dev fallback.",
+  );
   execFileSync(
     process.execPath,
     [
