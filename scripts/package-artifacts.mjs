@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { list } from "tar";
+import { satisfies, valid, validRange } from "semver";
 
 export const requiredPackageFiles = [
   "package.json",
@@ -114,6 +115,19 @@ export function createConsumerDependencies(manifests) {
       left.name.localeCompare(right.name) ||
       left.owner.localeCompare(right.owner) ||
       left.section.localeCompare(right.section),
+  );
+}
+
+export function validateInstalledDependency(request, installed) {
+  assert.equal(installed.name, request.name, "消费依赖实际包名不一致");
+  assert.ok(valid(installed.version), `消费依赖版本非法：${request.name}`);
+  assert.ok(
+    validRange(request.range),
+    `消费验收仅支持 registry semver 范围：${request.name}`,
+  );
+  assert.ok(
+    satisfies(installed.version, request.range),
+    `${request.owner} 的 ${request.name}@${installed.version} 不满足 ${request.range}`,
   );
 }
 
