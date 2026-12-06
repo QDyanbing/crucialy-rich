@@ -1,6 +1,27 @@
 import assert from "node:assert/strict";
 import { list } from "tar";
 import { satisfies, valid, validRange } from "semver";
+import { execFileSync } from "node:child_process";
+
+export function runVerificationStep(label, command, args, options = {}) {
+  try {
+    return execFileSync(command, args, {
+      ...options,
+      timeout: options.timeout ?? 30_000,
+      stdio: "pipe",
+      encoding: "utf8",
+    });
+  } catch (error) {
+    const detail = [error.stdout, error.stderr]
+      .filter(Boolean)
+      .map(String)
+      .join("\n")
+      .trim();
+    throw new Error(
+      `${label}失败（${error.code ?? error.signal ?? error.status ?? "unknown"}）\n${detail || error.message}`,
+    );
+  }
+}
 
 export const requiredPackageFiles = [
   "package.json",

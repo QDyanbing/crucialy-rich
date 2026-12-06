@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import {
   mkdtemp,
   mkdir,
@@ -27,6 +26,7 @@ import {
   validateReleaseAlignment,
   createConsumerDependencies,
   validateInstalledDependency,
+  runVerificationStep,
 } from "./package-artifacts.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -58,7 +58,8 @@ try {
     );
     const destination = resolve(temporary, name);
     await mkdir(destination);
-    execFileSync(
+    runVerificationStep(
+      `打包 ${source.name}`,
       "pnpm",
       ["--dir", directory, "pack", "--pack-destination", destination],
       {
@@ -95,7 +96,8 @@ try {
       await writeFile(target, content);
     }
     assert.equal((await lstat(installed)).isSymbolicLink(), false);
-    execFileSync(
+    runVerificationStep(
+      `包内文档 ${packed.name}`,
       process.execPath,
       [resolve(root, "scripts/check-docs.mjs"), "--root", installed],
       {
@@ -144,13 +146,19 @@ try {
     encoding: "utf8",
     env: { ...process.env, NODE_PATH: "", NODE_OPTIONS: "" },
   };
-  execFileSync(process.execPath, [resolve(consumer, "runtime.mjs")], options);
+  runVerificationStep(
+    "消费 ESM/SSR",
+    process.execPath,
+    [resolve(consumer, "runtime.mjs")],
+    options,
+  );
   const parse5 = supplied.get("parse5");
   assert.ok(parse5, "缺依赖反例需要声明并提供 parse5");
   const parse5Link = resolve(consumer, "node_modules/parse5");
   await unlink(parse5Link);
   try {
-    execFileSync(
+    runVerificationStep(
+      "缺依赖反例",
       process.execPath,
       [resolve(consumer, "missing-dependency.mjs")],
       options,
@@ -158,12 +166,18 @@ try {
   } finally {
     await symlink(parse5.directory, parse5Link, "dir");
   }
-  execFileSync(process.execPath, [resolve(consumer, "runtime.mjs")], options);
+  runVerificationStep(
+    "恢复后消费",
+    process.execPath,
+    [resolve(consumer, "runtime.mjs")],
+    options,
+  );
   console.log(
     "Tarball negative controls verified: missing dependency and no dev fallback.",
   );
   for (const config of ["tsconfig.json", "tsconfig.bundler.json"]) {
-    execFileSync(
+    runVerificationStep(
+      `声明消费 ${config}`,
       process.execPath,
       [
         require.resolve("typescript/bin/tsc"),
