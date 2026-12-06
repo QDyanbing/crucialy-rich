@@ -162,18 +162,22 @@ try {
   console.log(
     "Tarball negative controls verified: missing dependency and no dev fallback.",
   );
-  execFileSync(
-    process.execPath,
-    [
-      require.resolve("typescript/bin/tsc"),
-      "--project",
-      resolve(consumer, "tsconfig.json"),
-      "--pretty",
-      "false",
-    ],
-    options,
+  for (const config of ["tsconfig.json", "tsconfig.bundler.json"]) {
+    execFileSync(
+      process.execPath,
+      [
+        require.resolve("typescript/bin/tsc"),
+        "--project",
+        resolve(consumer, config),
+        "--pretty",
+        "false",
+      ],
+      options,
+    );
+  }
+  console.log(
+    "Tarball consumer verified: ESM, SSR, NodeNext and Bundler declarations.",
   );
-  console.log("Tarball consumer verified: ESM, SSR and NodeNext declarations.");
 } finally {
   await rm(temporary, { recursive: true, force: true });
 }
