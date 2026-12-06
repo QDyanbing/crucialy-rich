@@ -32,3 +32,7 @@
 ## 限制
 
 本次只使用锁定的外部依赖与当前 React 18 版本，不是 registry 全新安装、所有 React peer 组合或任意构建工具证明。没有验证每段 source map 映射位置，也不把 tar 验收当作不可信压缩包安全沙箱；详见[发布包验收约定](../development/package-artifacts.md)。浏览器零重试结果见[全量回归](./full-regression.md)。未创建 tag、Release、发布 npm 包或推送，本轮新增门禁尚未通过远端 CI 验证。
+
+## 后续远端验证
+
+2026-12-06 核对：上述 `02457af` 版本的 [GitHub CI 已通过](https://github.com/QDyanbing/crucialy-rich/actions/runs/47505517008)。此为前一批真实归档门禁的后续证据，不代表本轮依赖隔离增强已经过远端验证。

@@ -226,6 +226,8 @@ const shortcutCommandName = getCommandNameFromShortcut({
 
 ## 构建产物
 
+仓库维护者可在根目录构建后运行 `pnpm test:tarballs`，验证归档及隔离消费，包括缺依赖反例、NodeNext/Bundler 类型检查；这不是发布命令。范围见[发布包验收](https://github.com/QDyanbing/crucialy-rich/blob/master/docs/development/package-artifacts.md)。
+
 ```sh
 pnpm --filter @crucialy-rich/core build
 ```
