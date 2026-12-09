@@ -3,6 +3,36 @@ import { packageManifest, runPackageCheck } from "./helpers/package-artifacts";
 
 const files = ["dist/index.js", "dist/index.d.ts"];
 describe("packed package entry points", () => {
+  it.each(["development", "browser", "require", "node"])(
+    "rejects an unverified root export condition %s",
+    (condition) => {
+      const manifest = packageManifest();
+      manifest.exports["."] = {
+        types: manifest.types,
+        [condition]: "./src/index.ts",
+        import: manifest.main,
+        default: manifest.main,
+      };
+      const result = runPackageCheck("validatePackageEntries", manifest, files);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("根 exports 条件及顺序");
+    },
+  );
+
+  it.each([
+    { order: ["types", "default", "import"] },
+    { order: ["import", "types", "default"] },
+  ])("rejects reordered conditions %j", ({ order }) => {
+    const manifest = packageManifest();
+    const original = manifest.exports["."];
+    manifest.exports["."] = Object.fromEntries(
+      order.map((key) => [key, original[key]]),
+    );
+    const result = runPackageCheck("validatePackageEntries", manifest, files);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("根 exports 条件及顺序");
+  });
+
   it.each(["core", "react"])("finds every %s export in the archive", (name) => {
     expect(
       runPackageCheck("validatePackageEntries", packageManifest(name), files).status,

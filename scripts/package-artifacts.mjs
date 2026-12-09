@@ -159,7 +159,11 @@ export function validatePackageEntries(manifest, files) {
     [".", "./package.json"],
     "公开 exports 范围发生变化",
   );
-  assert.equal(Object.keys(root ?? {})[0], "types", "types 条件必须优先");
+  assert.deepEqual(
+    Object.keys(root ?? {}),
+    ["types", "import", "default"],
+    "根 exports 条件及顺序必须为 types/import/default",
+  );
   assert.equal(root?.import, manifest.main, "import 与 main 不一致");
   assert.equal(root?.default, manifest.main, "default 与 main 不一致");
   assert.equal(root?.types, manifest.types, "types 入口不一致");
