@@ -14,8 +14,8 @@ pnpm test:tarballs
 
 - 从仓库根目录执行固定版本 pnpm 的 `--dir packages/... pack`，忽略生命周期脚本，在系统临时目录生成 `.tgz`。不会安装依赖或访问 registry；依赖需事先按锁文件安装。
 - core/react 各保留六个逻辑文件：`package.json`、`README.md`、`LICENSE`、`dist/index.js`、`dist/index.js.map`、`dist/index.d.ts`。不允许源码目录、环境文件、node_modules 或链接类型条目进入包。
-- pnpm 8.6.11 可能同时输出 `package/./dist/index.js` 与 `package/dist/index.js`。仅当大小、UTF-8 内容一致且原始路径不重复时按同一逻辑文件处理；不同内容或重复原始路径拒绝。单文件最多 8 MiB，总条目正文最多 32 MiB，别名也计入预算。
-- 检查公开元信息、ESM/类型入口真实存在、exports 范围、core 的兼容依赖转换和 React peers。React 包的 `workspace:^` 必须转换为 core 的 `^版本号`。
+- pnpm 8.6.11 可能同时输出 `package/./dist/index.js` 与 `package/dist/index.js`。仅当大小、UTF-8 内容一致且原始路径不重复时按同一逻辑文件处理；不同内容或重复原始路径拒绝。最多 16 个条目，单文件最多 8 MiB，总条目正文最多 32 MiB，别名也计入预算。目录条目仅允许空的 `package/`、`package/dist/`，同样禁止重复；头部的类型、路径、整数大小及单文件预算在读取正文前校验。
+- 检查公开元信息、ESM/类型入口真实存在、exports 范围、core 的兼容依赖转换和 React peers。当前根 exports 条件及顺序固定为 `types`、`import`、`default`，不默许额外 development/browser/require/node 条件；增加新条件需明确更新策略与消费验证。打包后 engines 必须完整保留源约束，不能丢失或改写 Node 范围。React 包的 `workspace:^` 必须转换为 core 的 `^版本号`。
 - source map 必须有本地 bundle 引用、v3 基本结构、非空 mappings 和完整内嵌源码；不要求发布源文件，也未验证每段 VLQ 映射位置。
 - MIT 正文与仓库许可证一致，README 与源文件一致。对包根单独执行文档检查，不能依赖归档外的 `../../docs`；在线文档链接使用仓库 URL，当前指向 `master`，发布时应决定是否固定到对应 tag。
 

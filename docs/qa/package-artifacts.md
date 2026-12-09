@@ -46,3 +46,5 @@
 正常 ESM/SSR 消费后移除 parse5，独立 Node 进程确认导入 core 以 `ERR_MODULE_NOT_FOUND` 且消息指向 parse5 失败，恢复后重新消费通过。消费项目无法导入未声明的 tar/typescript 开发工具，公开运行时入口解析到临时项目内部。NodeNext 与 Bundler 两种严格类型夹具均通过，不从源代码 paths alias 取类型。
 
 冻结锁文件安装通过；semver `7.8.6` 只为根开发依赖。`CI=true pnpm test:e2e --retries=0` 以 2 个 worker 执行，455 项全部直接通过；最终文档检查为 105 个 Markdown 文件、401 个本地链接。临时打包目录剩余为 0，未修改编辑器实现、执行 tag/npm 发布或推送；新增门禁仍需后续远端验证。详见[最新全量回归](./full-regression.md)。
+
+2026-12-09 后续核对：`bfc8a58` 的[远端 CI 已通过](https://github.com/QDyanbing/crucialy-rich/actions/runs/47643004673)，补足上述依赖隔离增强的远端验证；不代表本轮归档元数据边界修复已经推送或完成线上验证。
