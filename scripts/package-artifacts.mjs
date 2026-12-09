@@ -38,32 +38,39 @@ function packageFilePath(path) {
   return local.startsWith("./") ? local.slice(2) : local;
 }
 
+function validateArchiveHeader(entry, rawPaths) {
+  assert.ok(rawPaths.size < 16, "归档条目数超过验收预算");
+  assert.ok(!rawPaths.has(entry.path), `归档路径重复：${entry.path}`);
+  rawPaths.add(entry.path);
+  assert.ok(Number.isSafeInteger(entry.size) && entry.size >= 0, "归档条目大小非法");
+  if (entry.type === "Directory") {
+    assert.ok(
+      ["package/", "package/dist/"].includes(entry.path),
+      `归档出现非发布目录：${entry.path}`,
+    );
+    assert.equal(entry.size, 0, "目录条目必须为空");
+    return null;
+  }
+  assert.equal(entry.type, "File", "归档只能包含普通文件");
+  assert.ok(entry.size <= 8 * 1024 * 1024, "单文件大小超过验收预算");
+  const path = packageFilePath(entry.path);
+  assert.ok(requiredPackageFiles.includes(path), `归档出现非发布文件：${entry.path}`);
+  return path;
+}
+
 export function validateArchiveEntries(entries) {
+  assert.ok(entries.length <= 16, "归档条目数超过验收预算");
   const seen = new Map();
   const rawPaths = new Set();
   let bytes = 0;
   for (const entry of entries) {
-    if (
-      entry.type === "Directory" &&
-      ["package/", "package/dist/"].includes(entry.path)
-    )
-      continue;
-    assert.equal(entry.type, "File", "归档只能包含普通文件");
-    assert.ok(!rawPaths.has(entry.path), `归档路径重复：${entry.path}`);
-    rawPaths.add(entry.path);
-    const path = packageFilePath(entry.path);
-    assert.ok(requiredPackageFiles.includes(path), `归档出现非发布文件：${entry.path}`);
+    const path = validateArchiveHeader(entry, rawPaths);
+    if (path === null) continue;
     const previous = seen.get(path);
     if (previous) {
       assert.notEqual(previous.path, entry.path, `归档路径重复：${path}`);
       assert.equal(previous.size, entry.size, `归档别名内容大小不一致：${path}`);
     }
-    assert.ok(
-      Number.isSafeInteger(entry.size) &&
-        entry.size >= 0 &&
-        entry.size <= 8 * 1024 * 1024,
-      "单文件大小超过验收预算",
-    );
     bytes += entry.size;
     seen.set(path, entry);
   }
@@ -250,25 +257,18 @@ export function validatePackedLegalFiles(files, license, readme) {
 
 export async function readPackageArchive(file) {
   const entries = [];
+  const rawPaths = new Set();
   const files = {};
   let bytes = 0;
   await list({
     file,
     strict: true,
     async onEntry(entry) {
+      const path = validateArchiveHeader(entry, rawPaths);
       entries.push({ path: entry.path, type: entry.type, size: entry.size });
-      if (entry.type === "Directory") return;
-      assert.equal(entry.type, "File", "归档只能包含普通文件");
-      const path = packageFilePath(entry.path);
-      assert.ok(
-        requiredPackageFiles.includes(path),
-        `归档出现非发布文件：${entry.path}`,
-      );
+      if (path === null) return;
       bytes += entry.size;
-      assert.ok(
-        entry.size <= 8 * 1024 * 1024 && bytes <= 32 * 1024 * 1024,
-        "归档内容超过验收预算",
-      );
+      assert.ok(bytes <= 32 * 1024 * 1024, "归档内容超过验收预算");
       const content = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
         await entry.bytes(),
       );
