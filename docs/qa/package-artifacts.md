@@ -48,3 +48,13 @@
 冻结锁文件安装通过；semver `7.8.6` 只为根开发依赖。`CI=true pnpm test:e2e --retries=0` 以 2 个 worker 执行，455 项全部直接通过；最终文档检查为 105 个 Markdown 文件、401 个本地链接。临时打包目录剩余为 0，未修改编辑器实现、执行 tag/npm 发布或推送；新增门禁仍需后续远端验证。详见[最新全量回归](./full-regression.md)。
 
 2026-12-09 后续核对：`bfc8a58` 的[远端 CI 已通过](https://github.com/QDyanbing/crucialy-rich/actions/runs/47643004673)，补足上述依赖隔离增强的远端验证；不代表本轮归档元数据边界修复已经推送或完成线上验证。
+
+## 2026-12-09 归档元数据边界验收
+
+修复前用真实校验模块构造额外 development exports 条件、改为 Node 24 的 packed engines、重复 package 目录条目，三者均被旧门禁接受。这是验收漏检，不表示当前发布候选实际带有这些错误；修复没有改变编辑器的 exports 或 Node 支持范围。
+
+在现有文件中新增 19 项测试：根 exports 条件及顺序 6 项、打包 engines 丢失/改写 4 项、条目头与目录/数量边界 7 项、真实 tar 的非法和重复目录 2 项。检查头部后才读取文件正文，目录和文件都按原始路径查重；空的 package/dist 目录与相同正文的 pnpm 文件别名仍可接受。
+
+`CI=true pnpm check` 通过：390 个测试文件、3170 项测试，格式、文档、Lint、类型、构建、两个真实 tarball、缺依赖反例和 ESM/SSR/NodeNext/Bundler 消费均通过。冻结锁文件安装成功，无依赖版本变更，完成后临时打包目录剩余为 0。
+
+`CI=true pnpm test:e2e --retries=0` 以 2 个 worker 运行，455 项全部直接通过；最终文档检查为 105 个 Markdown 文件、403 个本地链接。未执行 tag、Release、npm 发布或推送，新增修复尚未通过远端验证；仍仅验收仓库生成的归档，不作为任意不可信归档的安全沙箱。详见[最新全量回归](./full-regression.md)。
