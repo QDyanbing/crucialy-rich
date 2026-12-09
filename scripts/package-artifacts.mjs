@@ -79,6 +79,7 @@ export function validatePackageIdentity(source, packed) {
   for (const field of ["name", "version", "license", "type"]) {
     assert.equal(packed[field], source[field], `打包元信息不一致：${field}`);
   }
+  assert.deepEqual(packed.engines, source.engines, "打包 engines 与源约束不一致");
   assert.equal(packed.private, undefined, "公开包不能标记 private");
   assert.equal(packed.type, "module", "公开包必须为 ESM");
   assert.equal(packed.license, "MIT", "公开包必须保留 MIT 协议");
