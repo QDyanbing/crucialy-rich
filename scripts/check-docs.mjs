@@ -145,16 +145,12 @@ function main() {
   }
 
   for (const file of files) {
-    marked.walkTokens(marked.lexer(readFileSync(file, "utf8")), (token) => {
-      if (token.type === "link" || token.type === "image") checkLink(file, token.href);
-      if (token.type === "html") {
-        visitElements(parseFragment(token.text), (node) => {
-          const attribute =
-            node.tagName === "a" ? "href" : node.tagName === "img" ? "src" : undefined;
-          const link = node.attrs.find((attr) => attr.name === attribute);
-          if (link) checkLink(file, link.value);
-        });
-      }
+    const source = readFileSync(file, "utf8");
+    visitElements(parseFragment(marked.parse(source)), (node) => {
+      const attribute =
+        node.tagName === "a" ? "href" : node.tagName === "img" ? "src" : undefined;
+      const link = node.attrs.find((attr) => attr.name === attribute);
+      if (link) checkLink(file, link.value);
     });
   }
 
