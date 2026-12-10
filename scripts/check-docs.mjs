@@ -134,7 +134,7 @@ function main() {
       } else if (
         fragment &&
         stats.isFile() &&
-        /\.md$/i.test(actualTarget) &&
+        /\.md$/i.test(target) &&
         !readAnchors(actualTarget).has(fragment)
       ) {
         failures.push(`${relative(root, file)}: ${href} -> Markdown 锚点不存在`);
