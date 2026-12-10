@@ -32,3 +32,13 @@
 ## 后续基线验证
 
 2026-12-10 核对：基线 `9e81728` 的[GitHub CI 已通过](https://github.com/QDyanbing/crucialy-rich/actions/runs/48279178487)，此前文档与归档门禁已在该版本通过。本次 URL、HTML 上下文和别名锚点修复尚未推送，不据此宣称新修改已完成线上验证。
+
+## 2026-12-10 链接上下文验收
+
+在既有三个测试文件中新增 11 项回归：URL 输入 3 项、完整 HTML 上下文 3 项、逻辑别名与实际路径边界 5 项。先加入用例复现旧行为，修复前分别有 2、2、3 项失败，修复后全部通过；其余新增用例验证既有保护未退化。
+
+URL 在分类前去除边界 C0/ASCII 空格及嵌入的 ASCII 制表/换行，外部 URI 不再误作本地文件，根相对路径也能正确定位；Unicode 空格和编码空格文件名保留，缺失与越界目标仍失败。整篇 HTML 解析保留内联 template 的惰性上下文，相邻活动链接继续检查，引用式 Markdown 与实体地址仍正确。
+
+Markdown 片段规则按解码后的逻辑 URL 后缀选择，读取内容前仍验证 realpath 在根内；`.md` 指向 `.txt` 的别名会检查标题，反向资源不误套规则，编码中文大写后缀与非 Markdown 别名越界均有覆盖。符号链接不因此成为额外扫描源，也不承诺 GitHub 符号链接渲染一致。
+
+`pnpm install --frozen-lockfile` 与 `CI=true pnpm check` 通过：390 个测试文件、3181 项测试，格式、文档、Lint、根/包类型、构建、真实 tarball、缺依赖反例及 ESM/SSR/NodeNext/Bundler 消费均通过，临时打包目录剩余为 0。`CI=true pnpm test:e2e --retries=0` 以 2 个 worker 执行，455 项全部直接通过；最终文档检查为 105 个 Markdown 文件、405 个本地链接。未调整依赖或编辑器实现，没有发布、tag 或推送；新修改仍需后续远端验证。详见[最新全量回归](./full-regression.md)。
