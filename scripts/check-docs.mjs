@@ -92,15 +92,24 @@ function main() {
   if (!files.length) throw new Error("未找到 Markdown 文档，拒绝空检查。");
   const failures = [];
   let links = 0;
+  function normalizeHref(value) {
+    // URL input strips boundary C0/space and embedded ASCII tabs/newlines, not Unicode spaces.
+    let start = 0;
+    let end = value.length;
+    while (start < end && value.charCodeAt(start) <= 0x20) start += 1;
+    while (end > start && value.charCodeAt(end - 1) <= 0x20) end -= 1;
+    return value.slice(start, end).replace(/[\t\r\n]/g, "");
+  }
   function checkLink(file, href) {
-    if (/^[a-z][a-z\d+.-]*:/i.test(href) || href.startsWith("//")) return;
+    const reference = normalizeHref(href);
+    if (/^[a-z][a-z\d+.-]*:/i.test(reference) || reference.startsWith("//")) return;
     links += 1;
     let target;
     let fragment;
     try {
-      const rootRelative = href.startsWith("/");
+      const rootRelative = reference.startsWith("/");
       const url = new URL(
-        rootRelative ? `.${href}` : href,
+        rootRelative ? `.${reference}` : reference,
         pathToFileURL(rootRelative ? resolve(root, "README.md") : file),
       );
       target = fileURLToPath(url);
