@@ -5,11 +5,15 @@ import lint from "@commitlint/lint";
 import { execFileSync } from "node:child_process";
 
 function git(repository, args) {
-  return execFileSync("git", ["--no-replace-objects", "-C", repository, ...args], {
-    encoding: "utf8",
-    timeout: 30_000,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  return execFileSync(
+    "git",
+    ["--no-pager", "--no-replace-objects", "-C", repository, ...args],
+    {
+      encoding: "utf8",
+      timeout: 30_000,
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
 }
 
 export function resolveCommit(repository, value) {
@@ -38,6 +42,23 @@ export function listCommitIds(repository, plan) {
     .split(/\r?\n/)
     .filter(Boolean)
     .map((sha) => parseCommitSha(sha));
+}
+
+export function readCommitMessages(repository, ids) {
+  return ids.map((value) => {
+    const sha = resolveCommit(repository, value);
+    const message = git(repository, [
+      "-c",
+      "i18n.logOutputEncoding=UTF-8",
+      "show",
+      "--no-patch",
+      "--no-show-signature",
+      "--no-notes",
+      "--format=%B",
+      sha,
+    ]);
+    return { sha, message };
+  });
 }
 
 const root = fileURLToPath(new URL("../", import.meta.url));
