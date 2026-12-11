@@ -5,6 +5,18 @@ import lint from "@commitlint/lint";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 
+export function parseCommitSha(value, allowZero = false) {
+  assert.ok(
+    typeof value === "string" && /^(?:[a-f\d]{40}|[a-f\d]{64})$/i.test(value),
+    "必须提供完整 Git 提交 SHA",
+  );
+  if (/^0+$/.test(value)) {
+    assert.ok(allowZero, "提交 SHA 不能是零值");
+    return null;
+  }
+  return value.toLowerCase();
+}
+
 export async function lintCommitMessages(records) {
   const config = await load(
     {},
