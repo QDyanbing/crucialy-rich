@@ -34,6 +34,7 @@ export function resolveCommit(repository, value) {
 }
 
 export function listCommitIds(repository, plan) {
+  if (plan.kind === "skip") return [];
   assert.equal(plan.kind, "range", "必须提供明确的提交范围");
   const to = resolveCommit(repository, plan.to);
   const from = plan.from === null ? null : resolveCommit(repository, plan.from);
@@ -95,6 +96,15 @@ export function planCommitEvent(eventName, event) {
     };
   }
   if (eventName === "push") {
+    if (event.deleted === true) {
+      parseCommitSha(event.before);
+      assert.equal(
+        parseCommitSha(event.after, true),
+        null,
+        "删除事件必须使用零值 after",
+      );
+      return { kind: "skip", source: "push", reason: "分支删除事件没有待校验新提交" };
+    }
     return {
       kind: "range",
       from: parseCommitSha(event.before, true),
