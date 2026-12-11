@@ -29,6 +29,17 @@ export function resolveCommit(repository, value) {
   return resolved;
 }
 
+export function listCommitIds(repository, plan) {
+  assert.equal(plan.kind, "range", "必须提供明确的提交范围");
+  const to = resolveCommit(repository, plan.to);
+  const from = resolveCommit(repository, plan.from);
+  return git(repository, ["rev-list", "--reverse", "--topo-order", to, "--not", from])
+    .trim()
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .map((sha) => parseCommitSha(sha));
+}
+
 const root = fileURLToPath(new URL("../", import.meta.url));
 
 export function parseCommitSha(value, allowZero = false) {
