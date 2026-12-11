@@ -169,6 +169,7 @@ pnpm dev
 - `pnpm check`：聚合格式检查、代码检查、类型检查、单测和构建。
 - `pnpm check:all`：运行 `pnpm check` 和端到端冒烟测试。
 - `pnpm check:docs`：离线验证本地文档/图片链接、中文标题与显式锚点。
+- `pnpm check:commits --from "$BASE_SHA" --to "$HEAD_SHA"`：使用完整 SHA 单独校验增量提交信息，不包含在普通 `pnpm check` 中。
 
 ## 质量门禁
 
@@ -197,6 +198,8 @@ pnpm test:e2e
 
 - `pre-commit` 使用 lint-staged 检查暂存文件。
 - `commit-msg` 使用 commitlint 校验 Conventional Commits。
+
+CI 也会校验 push / PR 的新增提交信息，避免只依赖本地 hook。首次推送会包含根提交，历史无法确认时失败；手动范围、恢复选项及退出码见[提交规范](./docs/development/commit-convention.md#ci-提交范围)。
 
 ## 暂不包含
 

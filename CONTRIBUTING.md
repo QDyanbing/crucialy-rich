@@ -48,6 +48,8 @@
 - `test: add Playwright smoke`
 - `chore: configure workspace scripts`
 
+本地 hook 和 CI 共用仓库规则。CI 校验 push / PR 的提交范围，不以 PR 标题替代提交信息；本地可用 `pnpm check:commits --from "$BASE_SHA" --to "$HEAD_SHA"` 单独复验，边界需完整 SHA。首次推送、缺失历史和退出码见[提交规范](./docs/development/commit-convention.md#ci-提交范围)。
+
 ## PR 要求
 
 - PR 标题使用英文。
