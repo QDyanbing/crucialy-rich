@@ -1,6 +1,23 @@
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const moduleUrl = new URL("../../../scripts/commit-checks.mjs", import.meta.url);
+const cli = new URL("../../../scripts/check-commits.mjs", import.meta.url);
+export function invokeCommitCheck(
+  args: string[],
+  environment: Record<string, string> = {},
+) {
+  return spawnSync(process.execPath, [fileURLToPath(cli), ...args], {
+    encoding: "utf8",
+    timeout: 10_000,
+    env: {
+      ...process.env,
+      GITHUB_EVENT_NAME: "",
+      GITHUB_EVENT_PATH: "",
+      ...environment,
+    },
+  });
+}
 export function runCommitCheck(method: string, ...args: unknown[]) {
   return spawnSync(
     process.execPath,
