@@ -11,7 +11,7 @@ import {
 } from "./commit-checks.mjs";
 
 const usage =
-  "用法：node scripts/check-commits.mjs [--from <SHA> --to <SHA> | --event <JSON> --event-name <push|pull_request>] [--repository <目录>]";
+  "用法：node scripts/check-commits.mjs [--from <SHA> --to <SHA> | --event <JSON> --event-name <push|pull_request>] [--repository <目录>] [--fetch-missing]";
 async function main() {
   const args = process.argv.slice(2);
   if (args.length === 1 && args[0] === "--help") {
@@ -26,8 +26,13 @@ async function main() {
     "--event",
     "--event-name",
   ]);
-  assert.equal(args.length % 2, 0, usage);
-  for (let index = 0; index < args.length; index += 2) {
+  for (let index = 0; index < args.length; ) {
+    if (args[index] === "--fetch-missing") {
+      assert.ok(!options.has("--fetch-missing"), usage);
+      options.set("--fetch-missing", true);
+      index += 1;
+      continue;
+    }
     const key = args[index],
       value = args[index + 1];
     assert.ok(
@@ -35,6 +40,7 @@ async function main() {
       usage,
     );
     options.set(key, value);
+    index += 2;
   }
   const repository = resolve(
     options.get("--repository") ?? fileURLToPath(new URL("../", import.meta.url)),
@@ -64,7 +70,10 @@ async function main() {
     console.log(`跳过提交检查：${plan.reason}`);
     return;
   }
-  const records = readCommitMessages(repository, listCommitIds(repository, plan));
+  const records = readCommitMessages(
+    repository,
+    listCommitIds(repository, plan, options.get("--fetch-missing") === true),
+  );
   const reports = await lintCommitMessages(records);
   const failures = reports.filter((report) => !report.valid);
   for (const report of failures) {

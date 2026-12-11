@@ -16,7 +16,7 @@ function git(repository, args) {
   );
 }
 
-export function resolveCommit(repository, value) {
+export function resolveCommit(repository, value, fetchMissing = false) {
   const sha = parseCommitSha(value);
   let resolved;
   try {
@@ -27,17 +27,50 @@ export function resolveCommit(repository, value) {
       `${sha}^{commit}`,
     ]).trim();
   } catch {
-    throw new Error(`Git 提交对象不可用：${sha}；请补全 checkout 历史或获取边界对象。`);
+    if (!fetchMissing)
+      throw new Error(
+        `Git 提交对象不可用：${sha}；请补全 checkout 历史或获取边界对象。`,
+      );
+    try {
+      git(repository, ["fetch", "--no-tags", "origin", sha]);
+      resolved = git(repository, [
+        "rev-parse",
+        "--verify",
+        "--end-of-options",
+        `${sha}^{commit}`,
+      ]).trim();
+    } catch {
+      throw new Error(`无法从 origin 获取提交边界：${sha}`);
+    }
   }
   assert.equal(resolved, sha, "边界必须直接指向 commit，不接受 tag/blob 对象");
   return resolved;
 }
 
-export function listCommitIds(repository, plan) {
+export function listCommitIds(repository, plan, fetchMissing = false) {
   if (plan.kind === "skip") return [];
   assert.equal(plan.kind, "range", "必须提供明确的提交范围");
-  const to = resolveCommit(repository, plan.to);
-  const from = plan.from === null ? null : resolveCommit(repository, plan.from);
+  parseCommitSha(plan.to);
+  if (plan.from !== null) parseCommitSha(plan.from);
+  if (git(repository, ["rev-parse", "--is-shallow-repository"]).trim() === "true") {
+    assert.ok(
+      fetchMissing,
+      "浅克隆不能证明提交范围完整；请获取完整历史或显式使用 --fetch-missing",
+    );
+    try {
+      git(repository, ["fetch", "--unshallow", "--no-tags", "origin"]);
+    } catch {
+      throw new Error("无法从 origin 补全浅克隆历史");
+    }
+    assert.equal(
+      git(repository, ["rev-parse", "--is-shallow-repository"]).trim(),
+      "false",
+      "获取后历史仍不完整",
+    );
+  }
+  const to = resolveCommit(repository, plan.to, fetchMissing);
+  const from =
+    plan.from === null ? null : resolveCommit(repository, plan.from, fetchMissing);
   return git(repository, [
     "rev-list",
     "--reverse",
