@@ -11,6 +11,19 @@ const manifest = JSON.parse(
 );
 
 describe("CI compatibility and quality gates", () => {
+  it("checks event commit messages after dependency installation with complete history", () => {
+    expect(manifest.scripts["check:commits"]).toBe("node ./scripts/check-commits.mjs");
+    const checkout = job.steps.find(
+      (step: { name: string }) => step.name === "Checkout",
+    );
+    expect(checkout.with["fetch-depth"]).toBe(0);
+    const commands = job.steps.map((step: { run?: string }) => step.run);
+    const commits = commands.indexOf("pnpm check:commits --fetch-missing");
+    expect(commits).toBeGreaterThan(commands.indexOf("pnpm install --frozen-lockfile"));
+    expect(commits).toBeLessThan(commands.indexOf("pnpm check"));
+    expect(job.steps[commits].if).toBeUndefined();
+  });
+
   it("runs documentation validation through the same local and CI check chain", () => {
     expect(manifest.scripts["check:docs"]).toBe("node ./scripts/check-docs.mjs");
     expect(manifest.scripts["test:tarballs"]).toBe(
