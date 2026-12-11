@@ -17,6 +17,30 @@ export function parseCommitSha(value, allowZero = false) {
   return value.toLowerCase();
 }
 
+export function planCommitEvent(eventName, event) {
+  assert.ok(
+    event && typeof event === "object" && !Array.isArray(event),
+    "事件 payload 必须是对象",
+  );
+  if (eventName === "pull_request") {
+    return {
+      kind: "range",
+      from: parseCommitSha(event.pull_request?.base?.sha),
+      to: parseCommitSha(event.pull_request?.head?.sha),
+      source: "pull_request",
+    };
+  }
+  if (eventName === "push") {
+    return {
+      kind: "range",
+      from: parseCommitSha(event.before),
+      to: parseCommitSha(event.after),
+      source: "push",
+    };
+  }
+  throw new Error(`不支持提交范围事件：${eventName}`);
+}
+
 export async function lintCommitMessages(records) {
   const config = await load(
     {},
