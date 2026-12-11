@@ -36,8 +36,14 @@ export function resolveCommit(repository, value) {
 export function listCommitIds(repository, plan) {
   assert.equal(plan.kind, "range", "必须提供明确的提交范围");
   const to = resolveCommit(repository, plan.to);
-  const from = resolveCommit(repository, plan.from);
-  return git(repository, ["rev-list", "--reverse", "--topo-order", to, "--not", from])
+  const from = plan.from === null ? null : resolveCommit(repository, plan.from);
+  return git(repository, [
+    "rev-list",
+    "--reverse",
+    "--topo-order",
+    to,
+    ...(from ? ["--not", from] : []),
+  ])
     .trim()
     .split(/\r?\n/)
     .filter(Boolean)
@@ -91,7 +97,7 @@ export function planCommitEvent(eventName, event) {
   if (eventName === "push") {
     return {
       kind: "range",
-      from: parseCommitSha(event.before),
+      from: parseCommitSha(event.before, true),
       to: parseCommitSha(event.after),
       source: "push",
     };
