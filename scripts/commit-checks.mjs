@@ -2,6 +2,32 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import load from "@commitlint/load";
 import lint from "@commitlint/lint";
+import { execFileSync } from "node:child_process";
+
+function git(repository, args) {
+  return execFileSync("git", ["--no-replace-objects", "-C", repository, ...args], {
+    encoding: "utf8",
+    timeout: 30_000,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+}
+
+export function resolveCommit(repository, value) {
+  const sha = parseCommitSha(value);
+  let resolved;
+  try {
+    resolved = git(repository, [
+      "rev-parse",
+      "--verify",
+      "--end-of-options",
+      `${sha}^{commit}`,
+    ]).trim();
+  } catch {
+    throw new Error(`Git 提交对象不可用：${sha}；请补全 checkout 历史或获取边界对象。`);
+  }
+  assert.equal(resolved, sha, "边界必须直接指向 commit，不接受 tag/blob 对象");
+  return resolved;
+}
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 
