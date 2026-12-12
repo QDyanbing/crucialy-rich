@@ -44,3 +44,5 @@ pnpm test:e2e
 ```
 
 `pnpm check` 自身不调用清理；包产物检查依赖前面的构建，不能只在清理后直接运行 `pnpm test:packages`。清理也不是 `git clean`、依赖重装或缓存清理工具。
+
+自动化覆盖与实际执行边界见[清理验收](../qa/cleanup.md)。

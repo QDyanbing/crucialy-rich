@@ -31,3 +31,7 @@ pnpm exec vitest run tests/smoke/commit-*.test.ts tests/smoke/ci-workflow.test.t
 本地执行 `pnpm install --frozen-lockfile` 成功；`CI=true pnpm check` 通过 402 个文件、3242 项测试，以及构建、公开包和真实 tarball 消费验证。`CI=true pnpm test:e2e --retries=0` 通过全部 455 项 Chromium 用例。文档收尾后再次检查格式、链接和最终批次提交信息；原有 Demo 大于 500 KB 的非阻断提示仍保留。
 
 完整本地检查和 Chromium 回归结果记录在[全量回归](./full-regression.md)。本轮尚未 push，新增 CI 步骤尚无远端运行结果；本地 workflow 契约测试不代替 GitHub runner 实测。未创建 PR、tag 或 npm 发布，未调整远端分支保护。
+
+## 后续远端验证
+
+2026-12-12 核对上轮已推送提交 `6ea4950` 的 [CI 运行 48728737678](https://github.com/QDyanbing/crucialy-rich/actions/runs/48728737678)，状态为成功。该结果覆盖已接入的提交信息门禁，不包含本轮尚未推送的清理脚本修改。
