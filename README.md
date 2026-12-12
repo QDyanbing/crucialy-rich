@@ -154,7 +154,8 @@ pnpm dev
 常用命令：
 
 - `pnpm build`：构建工作区内可构建项目。
-- `pnpm clean`：清理构建、测试和报告产物。
+- `pnpm clean`：按固定白名单清理构建、测试和报告产物；异常路径会阻断。
+- `pnpm clean --dry-run`：仅预览生成目录，不删除文件；边界与恢复方式见[生成产物清理](./docs/development/cleanup.md)。
 - `pnpm test`：运行 Vitest 冒烟测试。
 - `pnpm test:e2e`：运行 Playwright 演示页面冒烟测试。
 - `pnpm test:e2e:install`：安装本地 Playwright Chromium。
