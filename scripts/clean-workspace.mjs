@@ -41,8 +41,9 @@ export async function createCleanPlan(directory) {
   return { root, entries };
 }
 
-export async function cleanWorkspace(directory) {
+export async function cleanWorkspace(directory, { dryRun = false } = {}) {
   const plan = await createCleanPlan(directory);
+  if (dryRun) return plan;
   await Promise.all(
     plan.entries.map(({ absolutePath }) =>
       rm(absolutePath, {
