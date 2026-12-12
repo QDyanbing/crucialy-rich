@@ -17,11 +17,16 @@ async function inspectTarget(root, path) {
     let parent = root;
     for (const part of path.split("/").slice(0, -1)) {
       parent = resolve(parent, part);
-      if ((await lstat(parent)).isSymbolicLink()) {
+      const info = await lstat(parent);
+      if (info.isSymbolicLink()) {
         throw new Error(`拒绝清理 ${path}：父路径是符号链接 ${parent}`);
       }
+      if (!info.isDirectory())
+        throw new Error(`拒绝清理 ${path}：父路径不是目录 ${parent}`);
     }
-    await lstat(absolutePath);
+    const info = await lstat(absolutePath);
+    if (info.isSymbolicLink()) throw new Error(`拒绝清理 ${path}：目标是符号链接`);
+    if (!info.isDirectory()) throw new Error(`拒绝清理 ${path}：目标不是目录`);
     return { path, absolutePath, exists: true };
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
