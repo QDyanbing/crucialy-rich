@@ -21,6 +21,24 @@ export function createCleanFixture() {
   }
   return {
     root,
+    plan() {
+      return spawnSync(
+        process.execPath,
+        [
+          "--input-type=module",
+          "-e",
+          `
+        import { pathToFileURL } from "node:url";
+        import { join } from "node:path";
+        const root = process.argv[1];
+        const { createCleanPlan } = await import(pathToFileURL(join(root, "scripts/clean-workspace.mjs")));
+        console.log(JSON.stringify(await createCleanPlan(root)));
+      `,
+          root,
+        ],
+        { encoding: "utf8", timeout: 10_000 },
+      );
+    },
     write(path: string, content = "keep") {
       const target = join(root, path);
       mkdirSync(dirname(target), { recursive: true });
