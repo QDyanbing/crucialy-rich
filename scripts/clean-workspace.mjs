@@ -14,6 +14,13 @@ export const generatedPaths = Object.freeze([
 async function inspectTarget(root, path) {
   const absolutePath = resolve(root, path);
   try {
+    let parent = root;
+    for (const part of path.split("/").slice(0, -1)) {
+      parent = resolve(parent, part);
+      if ((await lstat(parent)).isSymbolicLink()) {
+        throw new Error(`拒绝清理 ${path}：父路径是符号链接 ${parent}`);
+      }
+    }
     await lstat(absolutePath);
     return { path, absolutePath, exists: true };
   } catch (error) {
