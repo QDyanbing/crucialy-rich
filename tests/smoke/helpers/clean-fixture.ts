@@ -21,6 +21,26 @@ export function createCleanFixture() {
   }
   return {
     root,
+    module(source: string, args: string[] = []) {
+      return spawnSync(
+        process.execPath,
+        [
+          "--input-type=module",
+          "-e",
+          `
+        import { pathToFileURL } from "node:url";
+        import { join } from "node:path";
+        import { rmSync, symlinkSync, writeFileSync } from "node:fs";
+        const root = process.argv[1];
+        const { cleanWorkspace } = await import(pathToFileURL(join(root, "scripts/clean-workspace.mjs")));
+        ${source}
+      `,
+          root,
+          ...args,
+        ],
+        { encoding: "utf8", timeout: 10_000 },
+      );
+    },
     plan() {
       return spawnSync(
         process.execPath,

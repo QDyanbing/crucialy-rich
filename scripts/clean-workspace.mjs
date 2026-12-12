@@ -41,16 +41,27 @@ export async function createCleanPlan(directory) {
   return { root, entries };
 }
 
-export async function cleanWorkspace(directory, { dryRun = false } = {}) {
+export async function cleanWorkspace(
+  directory,
+  { dryRun = false, onRemoved = () => {} } = {},
+) {
   const plan = await createCleanPlan(directory);
-  if (dryRun) return plan;
-  await Promise.all(
-    plan.entries.map(({ absolutePath }) =>
-      rm(absolutePath, {
-        force: true,
-        recursive: true,
-      }),
-    ),
-  );
-  return plan;
+  const removed = [];
+  if (dryRun) return { ...plan, removed };
+  for (const entry of plan.entries) {
+    if (!entry.exists) continue;
+    try {
+      const current = await inspectTarget(plan.root, entry.path);
+      if (!current.exists) continue;
+      await rm(current.absolutePath, { force: true, recursive: true });
+      removed.push(entry.path);
+      await onRemoved(entry.path);
+    } catch (error) {
+      throw new Error(
+        `清理 ${entry.path} 失败（已清理 ${removed.length} 个目录）：${error.message}`,
+        { cause: error },
+      );
+    }
+  }
+  return { ...plan, removed };
 }
