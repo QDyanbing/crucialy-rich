@@ -11,6 +11,21 @@ const manifest = JSON.parse(
 );
 
 describe("CI compatibility and quality gates", () => {
+  it("validates changelog structure exactly once before lint in local and CI checks", () => {
+    expect(manifest.scripts["check:changelog"]).toBe(
+      "node ./scripts/check-changelog.mjs",
+    );
+    const commands = manifest.scripts.check.split(" && ");
+    expect(
+      commands.filter((command: string) => command === "pnpm check:changelog"),
+    ).toHaveLength(1);
+    expect(commands.indexOf("pnpm check:changelog")).toBeLessThan(
+      commands.indexOf("pnpm lint"),
+    );
+    expect(job.steps.some((step: { run?: string }) => step.run === "pnpm check")).toBe(
+      true,
+    );
+  });
   it("checks event commit messages after dependency installation with complete history", () => {
     expect(manifest.scripts["check:commits"]).toBe("node ./scripts/check-commits.mjs");
     const checkout = job.steps.find(
@@ -89,6 +104,7 @@ describe("CI compatibility and quality gates", () => {
     expect(manifest.scripts.check.split(" && ")).toEqual([
       "pnpm format:check",
       "pnpm check:docs",
+      "pnpm check:changelog",
       "pnpm lint",
       "pnpm typecheck",
       "pnpm typecheck:packages",
