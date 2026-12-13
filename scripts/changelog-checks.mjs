@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { marked } from "marked";
 import { parseFragment } from "parse5";
+import { gt, valid } from "semver";
 
 function textContent(node) {
   if (["script", "style", "template"].includes(node.tagName)) return "";
@@ -44,6 +45,25 @@ export function validateChangelog(source) {
     "必须有唯一的未发布章节",
   );
   assert.equal(sections[0]?.name, "未发布", "未发布必须位于所有历史版本之前");
+  const versions = new Set();
+  let previousVersion;
+  for (const section of sections.slice(1)) {
+    const match = section.name.match(
+      /^((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)) - (\d{4}-\d{2}-\d{2})$/,
+    );
+    assert.ok(
+      match && valid(match[1]) === match[1],
+      `历史版本标题必须为稳定版本号 - YYYY-MM-DD：${section.name}`,
+    );
+    const version = match[1];
+    assert.ok(!versions.has(version), `历史版本重复：${version}`);
+    assert.ok(
+      !previousVersion || gt(previousVersion, version),
+      "历史版本必须按 semver 从新到旧排列",
+    );
+    versions.add(version);
+    previousVersion = version;
+  }
   let entries = 0;
   for (const section of sections) {
     const categories = new Set();
