@@ -170,6 +170,7 @@ pnpm dev
 - `pnpm check`：聚合格式检查、代码检查、类型检查、单测和构建。
 - `pnpm check:all`：运行 `pnpm check` 和端到端冒烟测试。
 - `pnpm check:docs`：离线验证本地文档/图片链接、中文标题与显式锚点。
+- `pnpm check:changelog`：只读检查变更记录的章节、分类、条目和历史版本日期；规则见[变更记录维护](./docs/development/changelog.md)。
 - `pnpm check:commits --from "$BASE_SHA" --to "$HEAD_SHA"`：使用完整 SHA 单独校验增量提交信息，不包含在普通 `pnpm check` 中。
 
 ## 质量门禁
@@ -187,6 +188,7 @@ pnpm test:e2e
 
 - `pnpm format:check`
 - `pnpm check:docs`
+- `pnpm check:changelog`
 - `pnpm lint`
 - `pnpm typecheck`
 - `pnpm typecheck:packages`

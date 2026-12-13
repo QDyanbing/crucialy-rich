@@ -52,6 +52,7 @@
 
 ## PR 要求
 
+- 有意义的工程或用户可见变更需同步更新 `CHANGELOG.md` 的“未发布”分类，避免重复分组；`pnpm check:changelog` 已纳入总检查，规则与边界见[变更记录维护](./docs/development/changelog.md)。
 - PR 标题使用英文。
 - PR 内容使用中文。
 - PR 描述需要说明变更范围、验证结果和风险。

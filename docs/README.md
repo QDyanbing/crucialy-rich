@@ -12,6 +12,7 @@
 
 ## 工程协作
 
+- [变更记录维护](./development/changelog.md)
 - [生成产物清理](./development/cleanup.md)
 - [发布包验收](./development/package-artifacts.md)
 - [文档维护与链接检查](./development/documentation.md)
