@@ -47,6 +47,7 @@ export function validateChangelog(source) {
   assert.equal(sections[0]?.name, "未发布", "未发布必须位于所有历史版本之前");
   const versions = new Set();
   let previousVersion;
+  let previousDate;
   for (const section of sections.slice(1)) {
     const match = section.name.match(
       /^((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)) - (\d{4}-\d{2}-\d{2})$/,
@@ -56,6 +57,14 @@ export function validateChangelog(source) {
       `历史版本标题必须为稳定版本号 - YYYY-MM-DD：${section.name}`,
     );
     const version = match[1];
+    const date = match[2];
+    const timestamp = new Date(`${date}T00:00:00.000Z`);
+    assert.ok(
+      Number.isFinite(timestamp.getTime()) &&
+        timestamp.toISOString().slice(0, 10) === date,
+      `历史版本日期非法：${date}`,
+    );
+    assert.ok(!previousDate || previousDate >= date, "历史版本日期必须从新到旧排列");
     assert.ok(!versions.has(version), `历史版本重复：${version}`);
     assert.ok(
       !previousVersion || gt(previousVersion, version),
@@ -63,6 +72,7 @@ export function validateChangelog(source) {
     );
     versions.add(version);
     previousVersion = version;
+    previousDate = date;
   }
   let entries = 0;
   for (const section of sections) {
