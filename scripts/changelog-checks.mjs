@@ -1,5 +1,12 @@
 import assert from "node:assert/strict";
 import { marked } from "marked";
+import { parseFragment } from "parse5";
+
+function textContent(node) {
+  if (["script", "style", "template"].includes(node.tagName)) return "";
+  if (node.nodeName === "#text") return node.value;
+  return (node.childNodes ?? []).map(textContent).join("");
+}
 
 const categoryNames = new Set([
   "新增",
@@ -37,10 +44,16 @@ export function validateChangelog(source) {
     "必须有唯一的未发布章节",
   );
   assert.equal(sections[0]?.name, "未发布", "未发布必须位于所有历史版本之前");
+  let entries = 0;
   for (const section of sections) {
     const categories = new Set();
+    const groups = [];
     for (const token of section.tokens) {
-      if (token.type !== "heading") continue;
+      if (token.type !== "heading") {
+        if (groups.length) groups.at(-1).tokens.push(token);
+        else assert.notEqual(token.type, "list", `${section.name}：条目必须归入分类`);
+        continue;
+      }
       assert.equal(token.depth, 3, `${section.name}：分类标题必须为三级`);
       assert.ok(
         categoryNames.has(token.text),
@@ -48,8 +61,26 @@ export function validateChangelog(source) {
       );
       assert.ok(!categories.has(token.text), `${section.name}：分类重复 ${token.text}`);
       categories.add(token.text);
+      groups.push({ name: token.text, tokens: [] });
     }
-    assert.ok(categories.size, `${section.name}：缺少变更分类`);
+    const emptyUnreleased =
+      section.name === "未发布" &&
+      sections.length > 1 &&
+      section.tokens.every((token) => token.type === "space");
+    assert.ok(categories.size || emptyUnreleased, `${section.name}：缺少变更分类`);
+    for (const group of groups) {
+      const items = group.tokens
+        .filter((token) => token.type === "list")
+        .flatMap((token) => token.items);
+      assert.ok(items.length, `${section.name}/${group.name}：分类缺少列表条目`);
+      for (const item of items) {
+        assert.ok(
+          textContent(parseFragment(marked.parser(item.tokens))).trim(),
+          `${section.name}/${group.name}：条目不能为空或仅有占位标记`,
+        );
+      }
+      entries += items.length;
+    }
   }
-  return { sections: sections.length, entries: 0 };
+  return { sections: sections.length, entries };
 }
