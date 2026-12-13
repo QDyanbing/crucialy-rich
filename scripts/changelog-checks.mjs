@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import { marked } from "marked";
 
+const categoryNames = new Set([
+  "新增",
+  "变更",
+  "弃用",
+  "移除",
+  "修复",
+  "安全",
+  "暂未包含",
+]);
+
 export function validateChangelog(source) {
   assert.ok(typeof source === "string" && source.trim(), "变更记录不能为空");
   const tokens = marked.lexer(source);
@@ -27,5 +37,19 @@ export function validateChangelog(source) {
     "必须有唯一的未发布章节",
   );
   assert.equal(sections[0]?.name, "未发布", "未发布必须位于所有历史版本之前");
+  for (const section of sections) {
+    const categories = new Set();
+    for (const token of section.tokens) {
+      if (token.type !== "heading") continue;
+      assert.equal(token.depth, 3, `${section.name}：分类标题必须为三级`);
+      assert.ok(
+        categoryNames.has(token.text),
+        `${section.name}：未知分类 ${token.text}`,
+      );
+      assert.ok(!categories.has(token.text), `${section.name}：分类重复 ${token.text}`);
+      categories.add(token.text);
+    }
+    assert.ok(categories.size, `${section.name}：缺少变更分类`);
+  }
   return { sections: sections.length, entries: 0 };
 }
