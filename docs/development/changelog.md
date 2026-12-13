@@ -47,3 +47,5 @@ pnpm check:changelog --help
 `pnpm check` 在文档链接检查后、lint 前执行本检查，CI 复用同一命令。链接和锚点仍由 `pnpm check:docs` 校验；版本候选与包声明一致性仍由包产物检查负责。这里不验证每个提交是否有对应条目，也不验证 tag、registry、发布日期真实性或发布权限。
 
 本项目仍未接入 changesets / semantic-release。此命令不是发布流水线，不创建 tag、不修改版本、不调用 npm publish 或 GitHub Release；实际发布须维护者明确触发。
+
+基线复验和测试范围见[变更记录验收](../qa/changelog.md)。

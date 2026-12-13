@@ -58,6 +58,7 @@
 
 ## 专项验收
 
+- [变更记录门禁](./qa/changelog.md)
 - [生成产物清理](./qa/cleanup.md)
 - [提交信息范围门禁](./qa/commit-messages.md)
 - [真实发布包验收](./qa/package-artifacts.md)
