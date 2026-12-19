@@ -52,6 +52,7 @@
 
 ## PR 要求
 
+- 候选版本调整需同步发布草稿、两个包 README 和安全策略的候选行，运行 `pnpm check:release`；检查只读，不代表已获发布授权，见[候选资料检查](./docs/development/release-candidate.md)。
 - 有意义的工程或用户可见变更需同步更新 `CHANGELOG.md` 的“未发布”分类，避免重复分组；`pnpm check:changelog` 已纳入总检查，规则与边界见[变更记录维护](./docs/development/changelog.md)。
 - PR 标题使用英文。
 - PR 内容使用中文。
