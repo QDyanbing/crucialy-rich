@@ -11,6 +11,19 @@ const manifest = JSON.parse(
 );
 
 describe("CI compatibility and quality gates", () => {
+  it("validates release candidate documents once through the shared local and CI chain", () => {
+    expect(manifest.scripts["check:release"]).toBe("node ./scripts/check-release.mjs");
+    const commands = manifest.scripts.check.split(" && ");
+    expect(
+      commands.filter((command: string) => command === "pnpm check:release"),
+    ).toHaveLength(1);
+    expect(commands.indexOf("pnpm check:release")).toBeLessThan(
+      commands.indexOf("pnpm lint"),
+    );
+    expect(job.steps.some((step: { run?: string }) => step.run === "pnpm check")).toBe(
+      true,
+    );
+  });
   it("validates changelog structure exactly once before lint in local and CI checks", () => {
     expect(manifest.scripts["check:changelog"]).toBe(
       "node ./scripts/check-changelog.mjs",
@@ -105,6 +118,7 @@ describe("CI compatibility and quality gates", () => {
       "pnpm format:check",
       "pnpm check:docs",
       "pnpm check:changelog",
+      "pnpm check:release",
       "pnpm lint",
       "pnpm typecheck",
       "pnpm typecheck:packages",
