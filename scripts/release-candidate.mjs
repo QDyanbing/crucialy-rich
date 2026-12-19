@@ -1,7 +1,38 @@
 import assert from "node:assert/strict";
-import { valid, validRange } from "semver";
+import { parse, valid, validRange } from "semver";
 import { validateReleaseAlignment } from "./package-artifacts.mjs";
 import { marked } from "marked";
+import { parseFragment } from "parse5";
+
+function textContent(node) {
+  if (["script", "style", "template"].includes(node.tagName)) return "";
+  if (node.nodeName === "#text") return node.value;
+  return (node.childNodes ?? []).map(textContent).join("");
+}
+
+function cellText(cell) {
+  return textContent(parseFragment(marked.Parser.parseInline(cell.tokens))).trim();
+}
+
+export function validateSecurityCandidate(candidate, source) {
+  const tokens = markdownTokens(source, "安全策略");
+  const tables = tokens.filter(
+    (token) =>
+      token.type === "table" &&
+      token.header.length === 2 &&
+      cellText(token.header[0]) === "版本" &&
+      cellText(token.header[1]) === "状态",
+  );
+  assert.equal(tables.length, 1, "安全策略必须有唯一的版本/状态表");
+  const version = parse(candidate.version);
+  assert.ok(version, "候选版本非法");
+  const range = `${version.major}.${version.minor}.x`;
+  const rows = tables[0].rows.filter((row) => cellText(row[0]) === range);
+  assert.ok(
+    rows.length === 1 && cellText(rows[0][1]) === "发布候选，未发布",
+    `安全策略必须保留唯一的候选行：${range} / 发布候选，未发布`,
+  );
+}
 
 function markdownTokens(source, context) {
   assert.ok(typeof source === "string" && source.trim(), `${context}不能为空`);
