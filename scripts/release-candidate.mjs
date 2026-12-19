@@ -1,6 +1,36 @@
 import assert from "node:assert/strict";
 import { valid, validRange } from "semver";
 import { validateReleaseAlignment } from "./package-artifacts.mjs";
+import { marked } from "marked";
+
+function markdownTokens(source, context) {
+  assert.ok(typeof source === "string" && source.trim(), `${context}不能为空`);
+  return marked.lexer(source);
+}
+
+function validateTitle(tokens, expected, context) {
+  const titles = tokens.filter(
+    (token) => token.type === "heading" && token.depth === 1,
+  );
+  assert.ok(
+    titles.length === 1 && titles[0].text === expected,
+    `${context}一级标题与候选不一致：${expected}`,
+  );
+}
+
+export function validateReleaseNote(candidate, source) {
+  const tokens = markdownTokens(source, "发布说明");
+  validateTitle(tokens, `crucialy-rich ${candidate.version} 发布说明草稿`, "发布说明");
+  const statuses = tokens.filter(
+    (token) => token.type === "blockquote" && token.text.startsWith("状态："),
+  );
+  assert.ok(
+    statuses.length === 1 &&
+      statuses[0].text.trim() ===
+        "状态：发布候选，尚未创建 Git tag、npm 发布或 GitHub Release。",
+    "发布说明必须保留唯一的未发布候选状态声明",
+  );
+}
 
 export function createReleaseCandidate(root, packages) {
   assert.equal(root?.name, "crucialy-rich", "候选根工程名称不一致");
