@@ -29,3 +29,5 @@ pnpm check:release --help
 这里只核对仓库对候选的声明，不证明候选已经发布或尚未发布，不查询 npm、Git tag、GitHub Release、权限、漏洞或所有 peer 版本组合。历史 QA、其他文档中的历史版本、正文 Node/React 范围以及任意命令语义不在本次检查范围；本地链接和真实打包消费仍由各自门禁负责。
 
 本命令不是 changesets、semantic-release 或发布流水线；不会创建 tag、改包版本、执行 npm publish 或创建 GitHub Release。正式发布时需维护者明确触发，并评估候选专用声明规则的调整，不能通过把文档改成“已发布”来绕过流程。
+
+基线反例、只读验证和自动化范围见[候选资料验收](../qa/release-candidate.md)。

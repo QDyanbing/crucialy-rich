@@ -62,6 +62,7 @@
 
 ## 代码质量
 
+- 候选资料：`pnpm check:release`，核对包清单与当前候选声明、安装示例和安全策略，规则见[候选资料检查](../development/release-candidate.md)，不执行发布。
 - 变更记录：`pnpm check:changelog`，校验章节、分类、非空条目和历史版本/日期；不证明发布状态，见[维护规则](../development/changelog.md)。
 - 文档检查：`pnpm check:docs`，覆盖本地文件、Markdown 标题及显式 HTML 锚点；范围与限制见[文档维护](../development/documentation.md)。
 - 代码检查：`pnpm lint`。

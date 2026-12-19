@@ -29,3 +29,7 @@ pnpm check:changelog
 `pnpm install --frozen-lockfile` 通过。`CI=true pnpm check` 通过 416 个文件、3342 项测试，包含新变更记录门禁、格式/lint/类型、构建和真实 tarball 的 ESM/SSR、NodeNext/Bundler 消费验证。`CI=true pnpm test:e2e --retries=0` 通过 455 项 Chromium 用例。文档收尾后再次检查格式、链接、变更记录及本轮提交信息；原有 Demo 大于 500 KB 的非阻断构建提示保留。
 
 全量结果见[全量回归](./full-regression.md)。本轮未推送、创建 PR/tag、发布 npm 或创建 GitHub Release；新增 CI 链路仍待推送后远端运行，不以本地契约测试代替 runner 实测。
+
+## 后续远端验证
+
+2026-12-19 核对已推送基线 `70d04ec` 的 [CI 运行 49076576597](https://github.com/QDyanbing/crucialy-rich/actions/runs/49076576597)，结果成功。该结果覆盖上轮变更记录门禁，不包含本轮尚未推送的候选资料检查。
