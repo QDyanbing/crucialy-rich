@@ -22,6 +22,7 @@ describe("release candidate metadata", () => {
     { version: "0.1.0-rc.1" },
     { version: "../outside" },
     { engines: { node: "nonsense" } },
+    { engines: { node: " " } },
     { license: "UNLICENSED" },
   ])("rejects invalid root metadata %j", (patch) => {
     expect(

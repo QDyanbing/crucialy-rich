@@ -71,6 +71,22 @@ export function validateReleaseNote(candidate, source) {
   );
 }
 
+export function validatePackageReadme(candidate, name, source) {
+  assert.ok(["core", "react"].includes(name), "只检查 core/react 包 README");
+  const context = `@crucialy-rich/${name} README`;
+  const tokens = markdownTokens(source, context);
+  validateTitle(tokens, `@crucialy-rich/${name}`, context);
+  validateInstallCommands(
+    tokens,
+    [
+      name === "core"
+        ? `pnpm add @crucialy-rich/core@^${candidate.version}`
+        : `pnpm add @crucialy-rich/react@^${candidate.version} @crucialy-rich/core@^${candidate.version} react react-dom`,
+    ],
+    context,
+  );
+}
+
 export function createReleaseCandidate(root, packages) {
   assert.equal(root?.name, "crucialy-rich", "候选根工程名称不一致");
   assert.equal(root.private, true, "候选根工程必须保持 private");
@@ -81,7 +97,9 @@ export function createReleaseCandidate(root, packages) {
     "候选版本必须为完整稳定版本号",
   );
   assert.ok(
-    typeof root.engines?.node === "string" && validRange(root.engines.node),
+    typeof root.engines?.node === "string" &&
+      root.engines.node.trim() &&
+      validRange(root.engines.node),
     "候选 Node 范围非法",
   );
   assert.equal(root.license, "MIT", "候选协议必须为 MIT");
