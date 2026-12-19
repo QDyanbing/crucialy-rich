@@ -18,6 +18,37 @@ function validateTitle(tokens, expected, context) {
   );
 }
 
+function validateInstallCommands(tokens, expected, context) {
+  const indices = tokens.flatMap((token, index) =>
+    token.type === "heading" && token.depth === 2 && token.text === "安装"
+      ? [index]
+      : [],
+  );
+  assert.equal(indices.length, 1, `${context}必须有唯一的二级安装章节`);
+  const start = indices[0] + 1;
+  let end = tokens.findIndex(
+    (token, index) => index >= start && token.type === "heading" && token.depth <= 2,
+  );
+  if (end === -1) end = tokens.length;
+  const blocks = tokens.slice(start, end).filter((token) => token.type === "code");
+  assert.ok(
+    blocks.length &&
+      blocks.every((token) => ["sh", "shell", "bash"].includes(token.lang)),
+    `${context}安装示例必须使用 shell 代码块`,
+  );
+  const commands = blocks.flatMap((token) =>
+    token.text
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith("#")),
+  );
+  assert.deepEqual(
+    [...commands].sort(),
+    [...expected].sort(),
+    `${context}安装命令与候选不一致，应为：\n${expected.join("\n")}`,
+  );
+}
+
 export function validateReleaseNote(candidate, source) {
   const tokens = markdownTokens(source, "发布说明");
   validateTitle(tokens, `crucialy-rich ${candidate.version} 发布说明草稿`, "发布说明");
@@ -29,6 +60,14 @@ export function validateReleaseNote(candidate, source) {
       statuses[0].text.trim() ===
         "状态：发布候选，尚未创建 Git tag、npm 发布或 GitHub Release。",
     "发布说明必须保留唯一的未发布候选状态声明",
+  );
+  validateInstallCommands(
+    tokens,
+    [
+      `pnpm add @crucialy-rich/core@^${candidate.version}`,
+      `pnpm add @crucialy-rich/react@^${candidate.version} react react-dom`,
+    ],
+    "发布说明",
   );
 }
 
