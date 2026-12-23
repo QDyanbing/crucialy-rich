@@ -220,6 +220,25 @@ export function validateReactPeers(manifest) {
   return ranges;
 }
 
+export function validateReactPeerInstallation(react, reactDom, ranges) {
+  for (const [name, installed] of [
+    ["react", react],
+    ["react-dom", reactDom],
+  ]) {
+    assert.ok(installed, `消费场景缺少必需同伴：${name}`);
+    validateInstalledDependency(
+      { name, range: ranges[name], owner: "@crucialy-rich/react" },
+      installed,
+    );
+  }
+  const range = reactDom.peerDependencies?.react;
+  assert.ok(
+    typeof range === "string" && range.trim() && validRange(range),
+    "已安装 React DOM 缺少有效的 React 同伴范围",
+  );
+  validateInstalledDependency({ name: "react", range, owner: "react-dom" }, react);
+}
+
 export function validatePackageEntries(manifest, files) {
   const root = manifest.exports?.["."];
   assert.deepEqual(
