@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
 import { runPackageCheck } from "./helpers/package-artifacts";
 
 const ranges = { react: ">=18 <20", "react-dom": ">=18 <20" };
@@ -9,6 +11,17 @@ const dom = {
   peerDependencies: { react: "^18.3.1" },
 };
 describe("consumer React pair compatibility", () => {
+  it("accepts the actual installed peer pair used by the tarball consumer", () => {
+    const require = createRequire(
+      new URL("../../packages/react/package.json", import.meta.url),
+    );
+    const actual = ["react", "react-dom"].map((name) =>
+      JSON.parse(readFileSync(require.resolve(`${name}/package.json`), "utf8")),
+    );
+    expect(
+      runPackageCheck("validateReactPeerInstallation", ...actual, ranges).status,
+    ).toBe(0);
+  });
   it.each(["18.3.1", "19.0.0"])(
     "accepts compatible metadata for %s without claiming a runtime matrix",
     (version) => {

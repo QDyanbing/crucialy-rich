@@ -27,6 +27,8 @@ import {
   createConsumerDependencies,
   validateInstalledDependency,
   runVerificationStep,
+  validateReactPeers,
+  validateReactPeerInstallation,
 } from "./package-artifacts.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -134,6 +136,22 @@ try {
     await symlink(directory, target, "dir");
     supplied.set(request.name, { version: manifest.version, directory });
   }
+  const peerRanges = validateReactPeers(
+    packedManifests.find((manifest) => manifest.name === "@crucialy-rich/react"),
+  );
+  const installedPeers = await Promise.all(
+    ["react", "react-dom"].map(async (name) => {
+      const installed = supplied.get(name);
+      assert.ok(installed, `消费场景缺少必需同伴：${name}`);
+      return JSON.parse(
+        await readFile(resolve(installed.directory, "package.json"), "utf8"),
+      );
+    }),
+  );
+  validateReactPeerInstallation(installedPeers[0], installedPeers[1], peerRanges);
+  console.log(
+    `Tarball peers verified: react@${installedPeers[0].version}, react-dom@${installedPeers[1].version}.`,
+  );
   for (const name of ["@types/react", "@types/react-dom"]) {
     const target = resolve(consumer, "node_modules", name);
     await mkdir(dirname(target), { recursive: true });
