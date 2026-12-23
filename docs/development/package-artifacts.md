@@ -19,6 +19,18 @@ pnpm test:tarballs
 - source map 必须有本地 bundle 引用、v3 基本结构、非空 mappings 和完整内嵌源码；不要求发布源文件，也未验证每段 VLQ 映射位置。
 - MIT 正文与仓库许可证一致，README 与源文件一致。对包根单独执行文档检查，不能依赖归档外的 `../../docs`；在线文档链接使用仓库 URL，当前指向 `master`，发布时应决定是否固定到对应 tag。
 
+## React 同伴契约
+
+公开 React 包必须把 `react`、`react-dom` 声明为必需同伴，范围为非空 registry semver，且经 semver 规范化后相同。这里比较规范化范围，不自动证明任意不同表达式的集合等价；标签、本地路径、缺少 peer 或将运行时 peer 标成 optional 均拒绝。
+
+`peerDependenciesMeta` 只能引用实际声明的 peer，条目是对象，仅支持 boolean 类型的 `optional`。缺省和空对象表示没有额外元数据；显式 `optional: false` 必须在打包后保留，不能新增、丢失或改写。其他包的可选 peer 不因此自动变成必需，当前必需规则专用于 React 包的两个运行时同伴。
+
+安装示例由候选声明约束，使用如 `'react@>=18 <20' 'react-dom@>=18 <20'` 的完整带引号参数，不使用无限定的 `react react-dom`。更新 peer 范围但不更新草稿/包 README 时，即使包版本没变，候选检查也会失败。
+
+临时消费项目会读取实际供应的 React/React DOM 清单，先分别验证本包声明，再验证 React 满足该 React DOM 的 `peerDependencies.react`；仅仅各自落在 `>=18 <20` 内不代表配对兼容。检查通过后输出实际版本，再执行原有 ESM/SSR 和声明消费。
+
+当前真实消费仍只运行锁文件内的 `18.3.1` 配对。单测中的 18/19 元数据夹具只验证规则，不等于运行时矩阵认证；不自动安装或求解兼容配对，也不验证整个依赖图的所有传递 peer。
+
 ## 消费验证
 
 打包前检查两个公开包与根候选的版本、Node 范围和协议一致。将归档的已验证文件还原到临时项目的 `node_modules/@crucialy-rich/...`，这两个目录不是工作区源码符号链接，运行时还检查解析出的公开入口位于消费项目内。
