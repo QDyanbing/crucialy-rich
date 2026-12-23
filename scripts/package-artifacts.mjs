@@ -160,6 +160,29 @@ export function validateInstalledDependency(request, installed) {
   );
 }
 
+export function validateReactPeers(manifest) {
+  assert.equal(
+    manifest?.name,
+    "@crucialy-rich/react",
+    "React 同伴契约必须来自公开 React 包",
+  );
+  const ranges = {};
+  for (const name of ["react", "react-dom"]) {
+    const range = manifest.peerDependencies?.[name];
+    assert.ok(
+      typeof range === "string" && range.trim() && validRange(range),
+      `React 同伴范围必须为非空 registry semver：${name}`,
+    );
+    ranges[name] = range;
+  }
+  assert.equal(
+    validRange(ranges.react),
+    validRange(ranges["react-dom"]),
+    "React 与 React DOM 必须声明相同的规范化支持范围",
+  );
+  return ranges;
+}
+
 export function validatePackageEntries(manifest, files) {
   const root = manifest.exports?.["."];
   assert.deepEqual(
