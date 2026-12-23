@@ -160,6 +160,36 @@ export function validateInstalledDependency(request, installed) {
   );
 }
 
+export function validatePeerMetadata(manifest) {
+  const metadata = manifest.peerDependenciesMeta;
+  if (metadata === undefined) return {};
+  assert.ok(
+    metadata && typeof metadata === "object" && !Array.isArray(metadata),
+    "peerDependenciesMeta 必须是对象",
+  );
+  for (const [name, options] of Object.entries(metadata)) {
+    assert.ok(
+      Object.hasOwn(manifest.peerDependencies ?? {}, name),
+      `同伴元数据引用了未声明的 peer：${name}`,
+    );
+    assert.ok(
+      options && typeof options === "object" && !Array.isArray(options),
+      `同伴元数据必须是对象：${name}`,
+    );
+    assert.ok(
+      Object.keys(options).every((key) => key === "optional"),
+      `不支持的同伴元数据字段：${name}`,
+    );
+    if (Object.hasOwn(options, "optional"))
+      assert.equal(
+        typeof options.optional,
+        "boolean",
+        `optional 必须是 boolean：${name}`,
+      );
+  }
+  return metadata;
+}
+
 export function validateReactPeers(manifest) {
   assert.equal(
     manifest?.name,
@@ -180,6 +210,13 @@ export function validateReactPeers(manifest) {
     validRange(ranges["react-dom"]),
     "React 与 React DOM 必须声明相同的规范化支持范围",
   );
+  const metadata = validatePeerMetadata(manifest);
+  for (const name of ["react", "react-dom"])
+    assert.notEqual(
+      metadata[name]?.optional,
+      true,
+      `React 运行时同伴不能标记 optional：${name}`,
+    );
   return ranges;
 }
 
