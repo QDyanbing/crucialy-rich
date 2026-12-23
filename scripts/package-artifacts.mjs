@@ -270,6 +270,15 @@ export function validatePackedDependencies(source, packed, coreVersion) {
       `${section} 与预期发布依赖不一致`,
     );
   }
+  assert.deepEqual(
+    validatePeerMetadata(packed),
+    validatePeerMetadata(source),
+    "peerDependenciesMeta 与源声明不一致",
+  );
+  if (source.name === "@crucialy-rich/react") {
+    validateReactPeers(source);
+    validateReactPeers(packed);
+  }
 }
 
 export function validatePackedSourceMap(bundle, map) {
