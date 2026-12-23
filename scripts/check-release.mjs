@@ -53,6 +53,9 @@ function main() {
     return;
   }
   console.log(`候选资料检查通过：${candidate.version}，3 份包清单，4 份文档。`);
+  console.log(
+    `React 同伴范围：react ${candidate.peers.react}；react-dom ${candidate.peers["react-dom"]}（均为必需）。`,
+  );
 }
 try {
   main();
