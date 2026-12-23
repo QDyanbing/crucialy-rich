@@ -59,7 +59,11 @@ export const publicManifests = ["core", "react"].map((name) =>
     ),
   ),
 );
-export const candidate = { version: "0.1.0", nodeRange: ">=22.14.0 <23" };
+export const candidate = {
+  version: "0.1.0",
+  nodeRange: ">=22.14.0 <23",
+  peers: { react: ">=18 <20", "react-dom": ">=18 <20" },
+};
 
 export function runCandidateCheck(method: string, ...args: unknown[]) {
   return spawnSync(

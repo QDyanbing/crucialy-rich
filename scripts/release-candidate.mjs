@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { parse, valid, validRange } from "semver";
-import { validateReleaseAlignment } from "./package-artifacts.mjs";
+import { validateReleaseAlignment, validateReactPeers } from "./package-artifacts.mjs";
 import { marked } from "marked";
 import { parseFragment } from "parse5";
 
@@ -136,5 +136,11 @@ export function createReleaseCandidate(root, packages) {
   assert.equal(root.license, "MIT", "候选协议必须为 MIT");
   assert.ok(Array.isArray(packages), "必须提供公开包清单");
   validateReleaseAlignment(root, packages);
-  return { version: root.version, nodeRange: root.engines.node };
+  return {
+    version: root.version,
+    nodeRange: root.engines.node,
+    peers: validateReactPeers(
+      packages.find((manifest) => manifest.name === "@crucialy-rich/react"),
+    ),
+  };
 }
