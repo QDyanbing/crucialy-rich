@@ -13,6 +13,7 @@
 - [x] 包版本已更新为 `0.1.0`。
 - [x] `exports`、`types`、`main`、`module`、`sideEffects` 和 `files` 已配置。
 - [x] React 到 core 使用 `workspace:^`，打包时生成兼容版本范围。
+- [x] React 同伴范围、必需性、打包元数据和实际消费配对已验证；范围见[同伴契约验收](./react-peers.md)。
 - [x] `pnpm check:all` 全部通过。
 - [x] 公开包构建产物可以被 Node.js 导入。
 - [x] 增加真实 tarball 文件、依赖转换、包内 README 和独立 ESM/SSR/NodeNext 消费验收；流程与限制见[发布包验收](../development/package-artifacts.md)。

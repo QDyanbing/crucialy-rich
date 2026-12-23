@@ -59,6 +59,7 @@
 
 ## 专项验收
 
+- [React 同伴契约](./qa/react-peers.md)
 - [发布候选资料一致性](./qa/release-candidate.md)
 - [变更记录门禁](./qa/changelog.md)
 - [生成产物清理](./qa/cleanup.md)

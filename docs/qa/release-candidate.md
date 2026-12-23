@@ -33,3 +33,7 @@ pnpm check:release
 全量工程与浏览器结果见[全量回归](./full-regression.md)。这里检查声明的一致性，不证明远端发布状态、权限、漏洞、所有文档或所有 peer 组合；候选专用规则不等于正式发布授权。旧 Playwright 报告与结果先在系统临时目录备份，避免新回归覆盖旧证据。
 
 本轮未推送、创建 PR/tag、发布 npm 或创建 GitHub Release。新增检查链路尚待后续远端实跑，不以本地契约测试代替 runner 结果。
+
+## 后续远端验证
+
+2026-12-23 核对已推送基线 `f68ba94` 的 [CI 运行 50475442717](https://github.com/QDyanbing/crucialy-rich/actions/runs/50475442717)，结果成功。该记录覆盖上轮候选资料检查，不包含本轮 React 同伴补强。
