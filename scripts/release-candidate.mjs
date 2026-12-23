@@ -80,6 +80,10 @@ function validateInstallCommands(tokens, expected, context) {
   );
 }
 
+function reactPeerArguments(candidate) {
+  return `'react@${candidate.peers.react}' 'react-dom@${candidate.peers["react-dom"]}'`;
+}
+
 export function validateReleaseNote(candidate, source) {
   const tokens = markdownTokens(source, "发布说明");
   validateTitle(tokens, `crucialy-rich ${candidate.version} 发布说明草稿`, "发布说明");
@@ -96,7 +100,7 @@ export function validateReleaseNote(candidate, source) {
     tokens,
     [
       `pnpm add @crucialy-rich/core@^${candidate.version}`,
-      `pnpm add @crucialy-rich/react@^${candidate.version} react react-dom`,
+      `pnpm add @crucialy-rich/react@^${candidate.version} ${reactPeerArguments(candidate)}`,
     ],
     "发布说明",
   );
@@ -112,7 +116,7 @@ export function validatePackageReadme(candidate, name, source) {
     [
       name === "core"
         ? `pnpm add @crucialy-rich/core@^${candidate.version}`
-        : `pnpm add @crucialy-rich/react@^${candidate.version} @crucialy-rich/core@^${candidate.version} react react-dom`,
+        : `pnpm add @crucialy-rich/react@^${candidate.version} @crucialy-rich/core@^${candidate.version} ${reactPeerArguments(candidate)}`,
     ],
     context,
   );
