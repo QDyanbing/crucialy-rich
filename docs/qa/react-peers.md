@@ -36,3 +36,7 @@ pnpm test:tarballs
 不自动安装、升级或求解配对，不替代 npm/pnpm 的完整依赖图解析；只补齐当前 React/React DOM 这层声明与实际供应关系。正文版本描述、任意等价 shell 命令、所有传递 peer 和远端发布状态不由本轮证明。
 
 全量结果见[全量回归](./full-regression.md)。本页记录本地验收，提交/推送状态以 Git 为准，新提交远端 CI 结果需另行确认；未创建 PR/tag、执行 npm 发布或创建 GitHub Release。原有浏览器报告和结果先备份到系统临时目录，避免新回归覆盖旧证据。
+
+## 后续远端验证
+
+2026-12-24 核对已推送基线 `def17a1` 的 [CI 运行 51303614817](https://github.com/QDyanbing/crucialy-rich/actions/runs/51303614817)，结果成功。该记录覆盖上轮同伴契约检查，不包含本轮依赖声明边界修复。

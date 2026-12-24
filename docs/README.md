@@ -59,6 +59,7 @@
 
 ## 专项验收
 
+- [依赖声明结构与范围](./qa/dependency-declarations.md)
 - [React 同伴契约](./qa/react-peers.md)
 - [发布候选资料一致性](./qa/release-candidate.md)
 - [变更记录门禁](./qa/changelog.md)

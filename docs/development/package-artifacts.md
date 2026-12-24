@@ -27,6 +27,8 @@ pnpm test:tarballs
 
 内部公开包仍按现有策略处理：生成外部供应清单时排除 core/react，打包对比时要求 `workspace:^` 转换成当前 core 的兼容范围；不把 workspace 规格当作外部 registry 范围。实际安装包名/版本校验再次复用相同的范围检查，避免直接调用时漏过空范围。
 
+原始复现和正反例见[依赖声明验收](../qa/dependency-declarations.md)。
+
 ## React 同伴契约
 
 公开 React 包必须把 `react`、`react-dom` 声明为必需同伴，范围为非空 registry semver，且经 semver 规范化后相同。这里比较规范化范围，不自动证明任意不同表达式的集合等价；标签、本地路径、缺少 peer 或将运行时 peer 标成 optional 均拒绝。
