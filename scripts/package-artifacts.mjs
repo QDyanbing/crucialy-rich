@@ -289,22 +289,22 @@ export function validatePackageEntries(manifest, files) {
 
 export function validatePackedDependencies(source, packed, coreVersion) {
   for (const section of ["dependencies", "optionalDependencies", "peerDependencies"]) {
-    const expected = { ...source[section] };
+    const expected = { ...readDependencySection(source, section) };
+    const actual = readDependencySection(packed, section);
     if (expected["@crucialy-rich/core"] === "workspace:^") {
       expected["@crucialy-rich/core"] = `^${coreVersion}`;
     }
-    for (const [name, version] of Object.entries(packed[section] ?? {})) {
+    for (const [name, range] of Object.entries(expected))
+      validateRegistryRange(range, name);
+    for (const [name, version] of Object.entries(actual)) {
       assert.equal(typeof version, "string");
       assert.ok(
         !/^(workspace:|file:|link:|portal:|\.\.?\/|\/)/.test(version),
         `发布依赖仍为本地路径：${name}`,
       );
+      validateRegistryRange(version, name);
     }
-    assert.deepEqual(
-      packed[section] ?? {},
-      expected,
-      `${section} 与预期发布依赖不一致`,
-    );
+    assert.deepEqual(actual, expected, `${section} 与预期发布依赖不一致`);
   }
   assert.deepEqual(
     validatePeerMetadata(packed),
