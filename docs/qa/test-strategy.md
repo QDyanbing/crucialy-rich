@@ -62,6 +62,7 @@
 
 ## 代码质量
 
+- 包依赖声明：源清单、打包清单和实际消费均检查对象结构及非空 registry 范围，不把非法字段归一化后放过，见[依赖声明边界](../development/package-artifacts.md#依赖声明边界)。
 - React 同伴：源/打包元数据、受限安装示例和真实消费配对分别检查；不是全版本矩阵，见[同伴契约](../development/package-artifacts.md#react-同伴契约)。
 - 候选资料：`pnpm check:release`，核对包清单与当前候选声明、安装示例和安全策略，规则见[候选资料检查](../development/release-candidate.md)，不执行发布。
 - 变更记录：`pnpm check:changelog`，校验章节、分类、非空条目和历史版本/日期；不证明发布状态，见[维护规则](../development/changelog.md)。

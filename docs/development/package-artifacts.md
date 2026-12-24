@@ -19,6 +19,14 @@ pnpm test:tarballs
 - source map 必须有本地 bundle 引用、v3 基本结构、非空 mappings 和完整内嵌源码；不要求发布源文件，也未验证每段 VLQ 映射位置。
 - MIT 正文与仓库许可证一致，README 与源文件一致。对包根单独执行文档检查，不能依赖归档外的 `../../docs`；在线文档链接使用仓库 URL，当前指向 `master`，发布时应决定是否固定到对应 tag。
 
+## 依赖声明边界
+
+`dependencies`、`optionalDependencies`、`peerDependencies` 必须是 JSON 对象；字段缺省和显式空对象合法，显式 `null`、数组或字符串均拒绝，不通过 `Object.entries` 或对象展开把它们变成另一种声明。源清单和归档清单分别检查，不能因两边同样非法就通过相等比较。
+
+外部依赖范围必须是非空字符串，且能被 semver 解析为 registry 范围；空字符串、ASCII/Unicode 纯空白不能借 semver 的通配默认值通过。显式 `*` 与合法范围两端的空白仍允许，这不是强制所有依赖精确锁定的规则。标签、alias 和本地/协议规格属于当前消费验收不支持的场景，会在解析实际依赖目录前失败。
+
+内部公开包仍按现有策略处理：生成外部供应清单时排除 core/react，打包对比时要求 `workspace:^` 转换成当前 core 的兼容范围；不把 workspace 规格当作外部 registry 范围。实际安装包名/版本校验再次复用相同的范围检查，避免直接调用时漏过空范围。
+
 ## React 同伴契约
 
 公开 React 包必须把 `react`、`react-dom` 声明为必需同伴，范围为非空 registry semver，且经 semver 规范化后相同。这里比较规范化范围，不自动证明任意不同表达式的集合等价；标签、本地路径、缺少 peer 或将运行时 peer 标成 optional 均拒绝。
