@@ -115,6 +115,20 @@ export function validateReleaseAlignment(root, manifests) {
   }
 }
 
+function readDependencySection(manifest, section) {
+  assert.ok(
+    manifest && typeof manifest === "object" && !Array.isArray(manifest),
+    "依赖清单必须是对象",
+  );
+  const value = manifest[section];
+  if (value === undefined) return {};
+  assert.ok(
+    value && typeof value === "object" && !Array.isArray(value),
+    `${section} 必须是对象`,
+  );
+  return value;
+}
+
 function validateRegistryRange(range, name) {
   assert.ok(
     typeof range === "string" && range.trim(),
@@ -132,7 +146,9 @@ export function createConsumerDependencies(manifests) {
       "optionalDependencies",
       "peerDependencies",
     ]) {
-      for (const [name, range] of Object.entries(manifest[section] ?? {})) {
+      for (const [name, range] of Object.entries(
+        readDependencySection(manifest, section),
+      )) {
         if (publicNames.has(name)) continue;
         assert.match(
           name,
@@ -163,6 +179,7 @@ export function validateInstalledDependency(request, installed) {
 }
 
 export function validatePeerMetadata(manifest) {
+  const peers = readDependencySection(manifest, "peerDependencies");
   const metadata = manifest.peerDependenciesMeta;
   if (metadata === undefined) return {};
   assert.ok(
@@ -170,10 +187,7 @@ export function validatePeerMetadata(manifest) {
     "peerDependenciesMeta 必须是对象",
   );
   for (const [name, options] of Object.entries(metadata)) {
-    assert.ok(
-      Object.hasOwn(manifest.peerDependencies ?? {}, name),
-      `同伴元数据引用了未声明的 peer：${name}`,
-    );
+    assert.ok(Object.hasOwn(peers, name), `同伴元数据引用了未声明的 peer：${name}`);
     assert.ok(
       options && typeof options === "object" && !Array.isArray(options),
       `同伴元数据必须是对象：${name}`,
@@ -199,8 +213,9 @@ export function validateReactPeers(manifest) {
     "React 同伴契约必须来自公开 React 包",
   );
   const ranges = {};
+  const peers = readDependencySection(manifest, "peerDependencies");
   for (const name of ["react", "react-dom"]) {
-    const range = manifest.peerDependencies?.[name];
+    const range = peers[name];
     assert.ok(
       typeof range === "string" && range.trim() && validRange(range),
       `React 同伴范围必须为非空 registry semver：${name}`,
