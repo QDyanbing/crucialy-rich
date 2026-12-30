@@ -32,3 +32,7 @@ pnpm exec vitest run tests/smoke/package-dependency-ranges.test.ts tests/smoke/p
 全量结果见[全量回归](./full-regression.md)。本轮只校验清单与锁定安装的当前消费场景，不验证所有 npm 协议、所有平台或整个依赖图，也不证明远端发布状态。
 
 本页记录本地验收；提交和推送状态以 Git 为准，新代码的远端 CI 结果需另行确认。未创建 PR/tag、执行 npm 发布或创建 GitHub Release。
+
+## 后续远端验证
+
+2026-12-30 核对已推送基线 `82d8db0` 的 [CI 运行 51575465998](https://github.com/QDyanbing/crucialy-rich/actions/runs/51575465998)，结果成功。该记录覆盖上轮依赖声明修复，不包含本轮调试映射补强。

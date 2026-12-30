@@ -60,6 +60,7 @@
 
 ## 专项验收
 
+- [发布包调试映射](./qa/source-maps.md)
 - [依赖声明结构与范围](./qa/dependency-declarations.md)
 - [React 同伴契约](./qa/react-peers.md)
 - [发布候选资料一致性](./qa/release-candidate.md)
