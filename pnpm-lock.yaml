@@ -23,6 +23,9 @@ importers:
       '@eslint/js':
         specifier: 9.28.0
         version: 9.28.0
+      '@jridgewell/sourcemap-codec':
+        specifier: 1.5.5
+        version: 1.5.5
       '@playwright/test':
         specifier: 1.52.0
         version: 1.52.0

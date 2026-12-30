@@ -10,3 +10,12 @@ export function sourceMapFixture(patch: Record<string, unknown> = {}) {
     ...patch,
   };
 }
+import { encode } from "@jridgewell/sourcemap-codec";
+import type { SourceMapMappings } from "@jridgewell/sourcemap-codec";
+
+export function mappedSourceFixture(
+  mappings: SourceMapMappings,
+  patch: Record<string, unknown> = {},
+) {
+  return sourceMapFixture({ ...patch, mappings: encode(mappings) });
+}

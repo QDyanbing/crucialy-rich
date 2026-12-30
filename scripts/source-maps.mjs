@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { decode, encode } from "@jridgewell/sourcemap-codec";
 
 export function validatePackedSourceMap(bundle, map) {
   assert.ok(typeof bundle === "string" && bundle.trim(), "bundle 必须是非空字符串");
@@ -45,4 +46,19 @@ export function validatePackedSourceMap(bundle, map) {
   );
   assert.equal(typeof map.mappings, "string");
   assert.ok(map.mappings.length > 0, "source map 缺少 mappings");
+  assert.ok(/^[A-Za-z\d+/,;]+$/.test(map.mappings), "mappings 含非法编码字符");
+  const mappings = decode(map.mappings);
+  assert.ok(
+    encode(mappings) === map.mappings,
+    "mappings 必须符合当前编译器的规范 VLQ 编码与顺序",
+  );
+  for (const line of mappings) {
+    for (const segment of line) {
+      assert.ok([1, 4, 5].includes(segment.length), "映射段只能包含 1、4 或 5 个字段");
+      assert.ok(
+        segment.every((value) => Number.isSafeInteger(value) && value >= 0),
+        "映射字段必须是非负安全整数",
+      );
+    }
+  }
 }
