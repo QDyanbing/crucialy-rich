@@ -59,6 +59,8 @@ export function validatePackedSourceMap(bundle, map) {
     encode(mappings) === map.mappings,
     "mappings 必须符合当前编译器的规范 VLQ 编码与顺序",
   );
+  let mappedSegments = 0;
+  let unmappedSegments = 0;
   for (const [lineIndex, line] of mappings.entries()) {
     for (const segment of line) {
       assert.ok([1, 4, 5].includes(segment.length), "映射段只能包含 1、4 或 5 个字段");
@@ -68,13 +70,23 @@ export function validatePackedSourceMap(bundle, map) {
       );
       assert.ok(segment[0] <= generatedLines[lineIndex].length, "生成映射列越界");
       if (segment.length > 1) {
+        mappedSegments += 1;
         assert.ok(segment[1] < map.sources.length, "映射 source 索引越界");
         const source = originalLines[segment[1]];
         assert.ok(segment[2] < source.length, "原始映射行越界");
         assert.ok(segment[3] <= source[segment[2]].length, "原始映射列越界");
         if (segment.length === 5)
           assert.ok(segment[4] < map.names.length, "映射 name 索引越界");
+      } else {
+        unmappedSegments += 1;
       }
     }
   }
+  assert.ok(mappedSegments > 0, "source map 至少包含一个原始映射");
+  return {
+    sources: map.sources.length,
+    names: map.names.length,
+    mappedSegments,
+    unmappedSegments,
+  };
 }

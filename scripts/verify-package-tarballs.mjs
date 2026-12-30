@@ -80,9 +80,19 @@ try {
     validatePackageIdentity(source, packed);
     validatePackageEntries(packed, Object.keys(files));
     validatePackedDependencies(source, packed, core.version);
-    validatePackedSourceMap(
-      files["dist/index.js"],
-      JSON.parse(files["dist/index.js.map"]),
+    const sourceMap = JSON.parse(files["dist/index.js.map"]);
+    const mappingReport = validatePackedSourceMap(files["dist/index.js"], sourceMap);
+    assert.throws(
+      () =>
+        validatePackedSourceMap(files["dist/index.js"], {
+          ...sourceMap,
+          mappings: "A",
+        }),
+      /至少包含一个原始映射/,
+      `${source.name} 的空映射负向对照未阻断`,
+    );
+    console.log(
+      `Source map verified: ${source.name} (${mappingReport.mappedSegments} mapped segments).`,
     );
     validatePackedLegalFiles(
       files,
