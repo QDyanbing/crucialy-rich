@@ -1,6 +1,20 @@
 import assert from "node:assert/strict";
 
 export function validatePackedSourceMap(bundle, map) {
+  assert.ok(typeof bundle === "string" && bundle.trim(), "bundle 必须是非空字符串");
+  assert.ok(
+    map && typeof map === "object" && !Array.isArray(map),
+    "source map 必须是对象",
+  );
+  assert.equal(
+    map.sections,
+    undefined,
+    "当前归档只接受单层 source map，不接受 sections",
+  );
+  assert.ok(
+    map.sourceRoot === undefined || map.sourceRoot === "",
+    "当前归档不接受重定向 sourceRoot",
+  );
   assert.match(
     bundle,
     /\/\/# sourceMappingURL=index\.js\.map\s*$/,
@@ -24,6 +38,10 @@ export function validatePackedSourceMap(bundle, map) {
   assert.ok(
     map.sourcesContent.every((source) => typeof source === "string"),
     "source map 内嵌源码不完整",
+  );
+  assert.ok(
+    Array.isArray(map.names) && map.names.every((name) => typeof name === "string"),
+    "source map names 必须为字符串数组",
   );
   assert.equal(typeof map.mappings, "string");
   assert.ok(map.mappings.length > 0, "source map 缺少 mappings");

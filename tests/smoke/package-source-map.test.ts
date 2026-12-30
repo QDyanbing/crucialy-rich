@@ -6,6 +6,7 @@ const map = {
   version: 3,
   sources: ["../src/index.ts"],
   sourcesContent: ["export const value = 1;"],
+  names: [],
   mappings: "AAAA",
 };
 describe("packed source map completeness", () => {
