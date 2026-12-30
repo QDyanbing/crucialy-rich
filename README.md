@@ -162,6 +162,7 @@ pnpm dev
 - `pnpm test:e2e:install:deps`：安装 Playwright Chromium 和 Linux 系统依赖。
 - `pnpm test:packages`：验证已构建公开包的运行时导出与类型声明。
 - `pnpm test:tarballs`：真实打包，按发布声明提供依赖，验证同伴元数据与配对、ESM/SSR、缺依赖反例及 NodeNext/Bundler 类型消费；先构建，同伴规则见[React 同伴契约](./docs/development/package-artifacts.md#react-同伴契约)。
+- 归档内 source map 还会检查编码、索引、源码/产物坐标与负向对照；范围见[调试映射验收](./docs/development/source-maps.md)，不等于完整语义或调试器认证。
 - `pnpm typecheck`：运行全仓 TypeScript 类型检查。
 - `pnpm typecheck:packages`：逐个验证工作区项目声明的类型检查脚本。
 - `pnpm lint`：运行 ESLint。

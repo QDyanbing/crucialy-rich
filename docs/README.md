@@ -12,6 +12,7 @@
 
 ## 工程协作
 
+- [发布包调试映射验收](./development/source-maps.md)
 - [发布候选资料检查](./development/release-candidate.md)
 - [变更记录维护](./development/changelog.md)
 - [生成产物清理](./development/cleanup.md)
