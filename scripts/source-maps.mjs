@@ -17,7 +17,7 @@ export function validatePackedSourceMap(bundle, map) {
   );
   assert.match(
     bundle,
-    /\/\/# sourceMappingURL=index\.js\.map\s*$/,
+    /(?:^|\r?\n)\/\/# sourceMappingURL=index\.js\.map\s*$/,
     "bundle 缺少归档 source map 引用",
   );
   assert.equal(map.version, 3, "source map 必须为 v3");
