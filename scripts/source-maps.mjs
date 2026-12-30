@@ -59,6 +59,11 @@ export function validatePackedSourceMap(bundle, map) {
         segment.every((value) => Number.isSafeInteger(value) && value >= 0),
         "映射字段必须是非负安全整数",
       );
+      if (segment.length > 1) {
+        assert.ok(segment[1] < map.sources.length, "映射 source 索引越界");
+        if (segment.length === 5)
+          assert.ok(segment[4] < map.names.length, "映射 name 索引越界");
+      }
     }
   }
 }
