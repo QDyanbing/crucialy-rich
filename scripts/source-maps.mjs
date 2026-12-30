@@ -22,7 +22,7 @@ export function validatePackedSourceMap(bundle, map) {
   );
   assert.match(
     bundle,
-    /(?:^|\r?\n)\/\/# sourceMappingURL=index\.js\.map\s*$/,
+    /(?:^|[\r\n\u2028\u2029])\/\/# sourceMappingURL=index\.js\.map\s*$/,
     "bundle 缺少归档 source map 引用",
   );
   assert.equal(map.version, 3, "source map 必须为 v3");
@@ -53,17 +53,20 @@ export function validatePackedSourceMap(bundle, map) {
   assert.ok(/^[A-Za-z\d+/,;]+$/.test(map.mappings), "mappings 含非法编码字符");
   const mappings = decode(map.mappings);
   const originalLines = map.sourcesContent.map(textLines);
+  const generatedLines = textLines(bundle);
+  assert.ok(mappings.length <= generatedLines.length, "生成映射行数超过 bundle");
   assert.ok(
     encode(mappings) === map.mappings,
     "mappings 必须符合当前编译器的规范 VLQ 编码与顺序",
   );
-  for (const line of mappings) {
+  for (const [lineIndex, line] of mappings.entries()) {
     for (const segment of line) {
       assert.ok([1, 4, 5].includes(segment.length), "映射段只能包含 1、4 或 5 个字段");
       assert.ok(
         segment.every((value) => Number.isSafeInteger(value) && value >= 0),
         "映射字段必须是非负安全整数",
       );
+      assert.ok(segment[0] <= generatedLines[lineIndex].length, "生成映射列越界");
       if (segment.length > 1) {
         assert.ok(segment[1] < map.sources.length, "映射 source 索引越界");
         const source = originalLines[segment[1]];
