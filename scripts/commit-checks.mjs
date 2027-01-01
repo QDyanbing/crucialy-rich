@@ -4,12 +4,27 @@ import load from "@commitlint/load";
 import lint from "@commitlint/lint";
 import { execFileSync } from "node:child_process";
 
+export function repositoryGitEnvironment(environment) {
+  const isolated = { ...environment };
+  for (const key of [
+    "GIT_DIR",
+    "GIT_COMMON_DIR",
+    "GIT_WORK_TREE",
+    "GIT_IMPLICIT_WORK_TREE",
+    "GIT_PREFIX",
+    "GIT_NAMESPACE",
+  ])
+    delete isolated[key];
+  return isolated;
+}
+
 function git(repository, args) {
   return execFileSync(
     "git",
     ["--no-pager", "--no-replace-objects", "-C", repository, ...args],
     {
       encoding: "utf8",
+      env: repositoryGitEnvironment(process.env),
       timeout: 30_000,
       stdio: ["ignore", "pipe", "pipe"],
     },
