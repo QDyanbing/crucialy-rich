@@ -1,9 +1,38 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { invokeCommitCheck } from "./helpers/commit-checks";
 import { createGitFixture } from "./helpers/git-fixture";
 
 describe("commit repository environment isolation", () => {
+  it("does not let an external shallow file hide incomplete history", () => {
+    const origin = createGitFixture();
+    const temporary = mkdtempSync(join(tmpdir(), "rich external history-"));
+    const directory = join(temporary, "clone");
+    const shallow = join(temporary, "empty shallow");
+    try {
+      const from = origin.commit("test: history root");
+      const to = origin.commit("fix: history tip");
+      execFileSync(
+        "git",
+        ["clone", "--depth=1", pathToFileURL(origin.directory).href, directory],
+        { stdio: "pipe" },
+      );
+      writeFileSync(shallow, "");
+      const result = invokeCommitCheck(
+        ["--repository", directory, "--from", from, "--to", to],
+        { GIT_SHALLOW_FILE: shallow },
+      );
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain("浅克隆");
+    } finally {
+      rmSync(temporary, { recursive: true, force: true });
+      origin.cleanup();
+    }
+  });
   it.each([
     "GIT_OBJECT_DIRECTORY",
     "GIT_ALTERNATE_OBJECT_DIRECTORIES",

@@ -16,6 +16,9 @@ export function repositoryGitEnvironment(environment) {
     "GIT_OBJECT_DIRECTORY",
     "GIT_ALTERNATE_OBJECT_DIRECTORIES",
     "GIT_INDEX_FILE",
+    "GIT_SHALLOW_FILE",
+    "GIT_GRAFT_FILE",
+    "GIT_REPLACE_REF_BASE",
   ])
     delete isolated[key];
   return isolated;
