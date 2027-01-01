@@ -60,6 +60,7 @@
 
 ## 专项验收
 
+- [提交检查 Git 上下文与警告诊断](./qa/git-context.md)
 - [发布包调试映射](./qa/source-maps.md)
 - [依赖声明结构与范围](./qa/dependency-declarations.md)
 - [React 同伴契约](./qa/react-peers.md)
