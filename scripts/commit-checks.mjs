@@ -13,6 +13,9 @@ export function repositoryGitEnvironment(environment) {
     "GIT_IMPLICIT_WORK_TREE",
     "GIT_PREFIX",
     "GIT_NAMESPACE",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_INDEX_FILE",
   ])
     delete isolated[key];
   return isolated;

@@ -4,6 +4,25 @@ import { invokeCommitCheck } from "./helpers/commit-checks";
 import { createGitFixture } from "./helpers/git-fixture";
 
 describe("commit repository environment isolation", () => {
+  it.each([
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_INDEX_FILE",
+  ])("ignores external storage override %s", (key) => {
+    const target = createGitFixture();
+    try {
+      const from = target.commit("test: storage root");
+      const to = target.commit("fix: storage incoming");
+      const result = invokeCommitCheck(
+        ["--repository", target.directory, "--from", from, "--to", to],
+        { [key]: join(target.directory, "missing storage") },
+      );
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain("1 个提交，0 个失败");
+    } finally {
+      target.cleanup();
+    }
+  });
   it.each(["GIT_DIR", "GIT_COMMON_DIR", "combined"])(
     "uses the requested repository despite foreign %s",
     (kind) => {
