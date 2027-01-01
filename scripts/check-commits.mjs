@@ -76,10 +76,13 @@ async function main() {
   );
   const reports = await lintCommitMessages(records);
   const failures = reports.filter((report) => !report.valid);
-  for (const report of failures) {
+  for (const report of reports) {
+    if (!report.errors.length && !report.warnings.length) continue;
     console.error(`${report.sha.slice(0, 12)} ${report.subject}`);
     for (const error of report.errors)
       console.error(`  ${error.name}: ${error.message}`);
+    for (const warning of report.warnings)
+      console.error(`  warning ${warning.name}: ${warning.message}`);
   }
   console.log(`提交信息检查：${reports.length} 个提交，${failures.length} 个失败。`);
   if (failures.length) process.exitCode = 1;
