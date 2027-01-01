@@ -49,7 +49,15 @@ CI 在安装依赖后、工程检查前执行 `pnpm check:commits --fetch-missin
 - 删除分支：仅明确 `deleted: true`、合法 `before` 和全零 `after` 才跳过。
 - 缺字段、未知事件、非法 SHA、对象缺失或历史不完整均报错，不作为零提交通过。
 
-CI 使用 `fetch-depth: 0`。本地默认离线，不自动 fetch；显式 `--fetch-missing` 才允许从 `origin` 获取完整浅克隆历史或缺失的边界对象。恢复会写 Git 对象和 `FETCH_HEAD`，不切换分支、不改工作区；无权限、不可达旧对象或获取失败仍阻断。
+CI 使用 `fetch-depth: 0`。脚本默认不主动执行 fetch；显式 `--fetch-missing` 才允许从 `origin` 获取完整浅克隆历史或缺失的边界对象。恢复会写 Git 对象和 `FETCH_HEAD`，不切换分支、不改工作区；无权限、不可达旧对象或获取失败仍阻断。
+
+### Git 子进程上下文
+
+指定 `--repository` 后，Git 子进程会移除继承环境中的外部仓库位置、对象存储、索引和历史文件覆盖：`GIT_DIR`、`GIT_COMMON_DIR`、`GIT_WORK_TREE`、`GIT_IMPLICIT_WORK_TREE`、`GIT_PREFIX`、`GIT_NAMESPACE`、`GIT_OBJECT_DIRECTORY`、`GIT_ALTERNATE_OBJECT_DIRECTORIES`、`GIT_INDEX_FILE`、`GIT_SHALLOW_FILE`、`GIT_GRAFT_FILE`、`GIT_REPLACE_REF_BASE`。正常 checkout、linked worktree 和裸仓库仍由 Git 自身解析，不假设 `.git` 必须是目录；replace 对象仍被显式禁用。
+
+保留 `PATH`、`HOME`、SSH/凭据设置和 `GIT_CONFIG_*` 运行时配置，不清空所有 `GIT_*`，不改父进程环境。这是防止常见跨仓库环境串用的兼容措施，不隔离任意配置、远端 helper 或不可信 Git 仓库。
+
+普通完整仓库的检查不主动联网；partial clone 的按需对象获取可能由 Git 自身触发，不等于脚本显式 fetch。需要严格离线时，应使用完整本地对象库，或在支持该能力的 Git 中设置 `GIT_NO_LAZY_FETCH=1`；脚本会保留此设置，不保证旧 Git 的 lazy-fetch 行为。参见 [Git 环境变量文档](https://git-scm.com/docs/git)。
 
 ## 本地复验
 
@@ -61,7 +69,7 @@ pnpm check:commits --event /path/to/event.json --event-name push
 pnpm check:commits --help
 ```
 
-显式全零 `--from` 同样检查全部可达历史；相同有效边界得到的空范围通过。多个不合规提交会汇总 SHA、标题和规则错误。
+显式全零 `--from` 同样检查全部可达历史；相同有效边界得到的空范围通过。多个不合规提交会汇总 SHA、标题和规则错误。warning 同样输出所属提交和规则，并按规则条数汇总，不按有警告的提交数计数；只出现 warning 不改变成功退出码，例如正文前缺空行的 `body-leading-blank`。正文行长超限仍是 error，不降级规则。
 
 - 退出码 `0`：全部合规、已验证的空范围或合法删除事件。
 - 退出码 `1`：存在不合规提交。

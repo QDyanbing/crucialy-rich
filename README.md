@@ -207,6 +207,8 @@ pnpm test:e2e
 
 CI 也会校验 push / PR 的新增提交信息，避免只依赖本地 hook。首次推送会包含根提交，历史无法确认时失败；手动范围、恢复选项及退出码见[提交规范](./docs/development/commit-convention.md#ci-提交范围)。
 
+提交检查会隔离继承的外部 Git 仓库/对象/历史位置，兼容 worktree 和裸仓库；保留认证及运行时配置。warning 会逐条显示并汇总，但不阻断提交。显式恢复与 partial clone 离线限制见 [Git 子进程上下文](./docs/development/commit-convention.md#git-子进程上下文)。
+
 ## 暂不包含
 
 - 协同编辑
