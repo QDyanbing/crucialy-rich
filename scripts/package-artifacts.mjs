@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 export { validatePackedSourceMap } from "./source-maps.mjs";
 
 const publicNames = new Set(["@crucialy-rich/core", "@crucialy-rich/react"]);
+export const packageNamePattern = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
 const dependencySections = ["dependencies", "optionalDependencies", "peerDependencies"];
 
 export function runVerificationStep(label, command, args, options = {}) {
@@ -150,11 +151,7 @@ export function createConsumerDependencies(manifests) {
         readDependencySection(manifest, section),
       )) {
         if (publicNames.has(name)) continue;
-        assert.match(
-          name,
-          /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/,
-          "依赖名必须是安全的包名",
-        );
+        assert.match(name, packageNamePattern, "依赖名必须是安全的包名");
         validateRegistryRange(range, name);
         dependencies.push({ name, range, owner: manifest.name, section });
       }

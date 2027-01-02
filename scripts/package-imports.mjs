@@ -1,5 +1,37 @@
 import assert from "node:assert/strict";
+import { isBuiltin } from "node:module";
 import ts from "typescript";
+import { packageNamePattern } from "./package-artifacts.mjs";
+
+function packageName(specifier, context) {
+  const segments = specifier.split("/");
+  const name = segments.splice(0, specifier.startsWith("@") ? 2 : 1).join("/");
+  assert.ok(
+    packageNamePattern.test(name) &&
+      !isBuiltin(specifier) &&
+      segments.every((segment) => /^[a-zA-Z0-9_-][a-zA-Z0-9._-]*$/.test(segment)),
+    `${context} 不支持的模块引用：${specifier}`,
+  );
+  return name;
+}
+
+export function validatePackageImports(manifest, path, content) {
+  const context = `${manifest.name} ${path}`;
+  const names = new Set();
+  for (const specifier of collectPackageSpecifiers(path, content)) {
+    const name = packageName(specifier, context);
+    const requiredPeer =
+      Object.hasOwn(manifest.peerDependencies ?? {}, name) &&
+      manifest.peerDependenciesMeta?.[name]?.optional !== true;
+    assert.ok(
+      !Object.hasOwn(manifest.optionalDependencies ?? {}, name) &&
+        (Object.hasOwn(manifest.dependencies ?? {}, name) || requiredPeer),
+      `${context} 引用了 ${specifier}，必须由本包声明必需依赖：${name}`,
+    );
+    names.add(name);
+  }
+  return [...names].sort();
+}
 
 export function collectPackageSpecifiers(path, content) {
   assert.ok(typeof content === "string" && content.trim(), `${path} 不能为空`);
