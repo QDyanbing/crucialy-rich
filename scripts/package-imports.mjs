@@ -12,6 +12,10 @@ export function collectPackageSpecifiers(path, content) {
   }
 
   const specifiers = new Set();
+  assert.ok(
+    !file.referencedFiles.length && !file.typeReferenceDirectives.length,
+    `${path} 不允许额外的三斜线 path/types 引用`,
+  );
   function add(literal) {
     assert.ok(
       literal && ts.isStringLiteralLike(literal),
@@ -22,6 +26,16 @@ export function collectPackageSpecifiers(path, content) {
   function visit(node) {
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
       if (node.moduleSpecifier) add(node.moduleSpecifier);
+    } else if (ts.isImportTypeNode(node)) {
+      add(node.argument.literal);
+    } else if (ts.isExternalModuleReference(node)) {
+      add(node.expression);
+    } else if (
+      ts.isModuleDeclaration(node) &&
+      ts.isStringLiteral(node.name) &&
+      ts.isExternalModule(file)
+    ) {
+      add(node.name);
     } else if (ts.isCallExpression(node)) {
       if (node.expression.kind === ts.SyntaxKind.ImportKeyword) add(node.arguments[0]);
       if (ts.isIdentifier(node.expression) && node.expression.text === "require") {
