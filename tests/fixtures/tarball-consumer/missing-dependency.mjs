@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
 
-await assert.rejects(import("@crucialy-rich/core"), (error) => {
+const [owner, missing] = process.argv.slice(2);
+const entry = fileURLToPath(import.meta.resolve(owner));
+await assert.rejects(import(owner), (error) => {
   assert.equal(error.code, "ERR_MODULE_NOT_FOUND");
-  assert.match(error.message, /parse5/);
+  assert.ok(error.message.includes(`'${missing}'`), error.message);
+  assert.ok(error.message.includes(entry), error.message);
   return true;
 });

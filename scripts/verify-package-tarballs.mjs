@@ -10,7 +10,7 @@ import {
   symlink,
   lstat,
   realpath,
-  unlink,
+  rename,
 } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -189,19 +189,27 @@ try {
     [resolve(consumer, "runtime.mjs")],
     options,
   );
-  const parse5 = supplied.get("parse5");
-  assert.ok(parse5, "缺依赖反例需要声明并提供 parse5");
-  const parse5Link = resolve(consumer, "node_modules/parse5");
-  await unlink(parse5Link);
-  try {
-    runVerificationStep(
-      "缺依赖反例",
-      process.execPath,
-      [resolve(consumer, "missing-dependency.mjs")],
-      options,
-    );
-  } finally {
-    await symlink(parse5.directory, parse5Link, "dir");
+  for (const [owner, missing] of [
+    ["@crucialy-rich/core", "parse5"],
+    ["@crucialy-rich/core", "marked"],
+    ["@crucialy-rich/react", "@crucialy-rich/core"],
+    ["@crucialy-rich/react", "react"],
+  ]) {
+    // Move only the temporary entry, whether it is a directory or a dependency link.
+    const installed = resolve(consumer, "node_modules", missing);
+    const withheld = resolve(temporary, "withheld");
+    await rename(installed, withheld);
+    try {
+      runVerificationStep(
+        `缺依赖反例 ${owner} -> ${missing}`,
+        process.execPath,
+        [resolve(consumer, "missing-dependency.mjs"), owner, missing],
+        options,
+      );
+    } finally {
+      await rename(withheld, installed);
+    }
+    console.log(`Missing dependency verified: ${owner} -> ${missing}.`);
   }
   runVerificationStep(
     "恢复后消费",
@@ -210,7 +218,7 @@ try {
     options,
   );
   console.log(
-    "Tarball negative controls verified: missing dependency and no dev fallback.",
+    "Tarball negative controls verified: missing dependencies and no dev fallback.",
   );
   for (const config of ["tsconfig.json", "tsconfig.bundler.json"]) {
     runVerificationStep(
