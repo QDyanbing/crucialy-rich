@@ -16,6 +16,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { validatePackageImports } from "./package-imports.mjs";
 import {
   readPackageArchive,
   validatePackageIdentity,
@@ -80,6 +81,14 @@ try {
     validatePackageIdentity(source, packed);
     validatePackageEntries(packed, Object.keys(files));
     validatePackedDependencies(source, packed, core.version);
+    // Check each owner before the shared consumer can supply another package's imports.
+    for (const entry of [packed.main, packed.types]) {
+      const path = entry.slice(2);
+      const names = validatePackageImports(packed, path, files[path]);
+      console.log(
+        `Tarball imports verified: ${packed.name} ${path}: ${names.join(", ") || "(none)"}.`,
+      );
+    }
     const sourceMap = JSON.parse(files["dist/index.js.map"]);
     const mappingReport = validatePackedSourceMap(files["dist/index.js"], sourceMap);
     assert.throws(
