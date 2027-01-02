@@ -4,6 +4,9 @@ import { satisfies, valid, validRange } from "semver";
 import { execFileSync } from "node:child_process";
 export { validatePackedSourceMap } from "./source-maps.mjs";
 
+const publicNames = new Set(["@crucialy-rich/core", "@crucialy-rich/react"]);
+const dependencySections = ["dependencies", "optionalDependencies", "peerDependencies"];
+
 export function runVerificationStep(label, command, args, options = {}) {
   try {
     return execFileSync(command, args, {
@@ -98,7 +101,7 @@ export function validatePackageIdentity(source, packed) {
 export function validateReleaseAlignment(root, manifests) {
   assert.deepEqual(
     manifests.map((manifest) => manifest.name).sort(),
-    ["@crucialy-rich/core", "@crucialy-rich/react"],
+    [...publicNames].sort(),
     "必须验证且仅验证两个公开包",
   );
   for (const manifest of manifests) {
@@ -139,14 +142,9 @@ function validateRegistryRange(range, name) {
 }
 
 export function createConsumerDependencies(manifests) {
-  const publicNames = new Set(["@crucialy-rich/core", "@crucialy-rich/react"]);
   const dependencies = [];
   for (const manifest of manifests) {
-    for (const section of [
-      "dependencies",
-      "optionalDependencies",
-      "peerDependencies",
-    ]) {
+    for (const section of dependencySections) {
       for (const [name, range] of Object.entries(
         readDependencySection(manifest, section),
       )) {
@@ -289,20 +287,33 @@ export function validatePackageEntries(manifest, files) {
 }
 
 function validateInternalDependencies(manifest, coreRange) {
-  if (manifest.name === "@crucialy-rich/react") {
-    const dependencies = readDependencySection(manifest, "dependencies");
-    assert.equal(
-      dependencies["@crucialy-rich/core"],
-      coreRange,
-      `@crucialy-rich/react 必须在 dependencies 中声明 @crucialy-rich/core@${coreRange}`,
-    );
+  for (const section of dependencySections) {
+    const dependencies = readDependencySection(manifest, section);
+    for (const name of publicNames) {
+      if (
+        manifest.name === "@crucialy-rich/react" &&
+        section === "dependencies" &&
+        name === "@crucialy-rich/core"
+      ) {
+        assert.equal(
+          dependencies[name],
+          coreRange,
+          `@crucialy-rich/react 必须在 dependencies 中声明 @crucialy-rich/core@${coreRange}`,
+        );
+      } else {
+        assert.ok(
+          !Object.hasOwn(dependencies, name),
+          `${manifest.name} 不允许在 ${section} 中声明 ${name}`,
+        );
+      }
+    }
   }
 }
 
 export function validatePackedDependencies(source, packed, coreVersion) {
   validateInternalDependencies(source, "workspace:^");
   validateInternalDependencies(packed, `^${coreVersion}`);
-  for (const section of ["dependencies", "optionalDependencies", "peerDependencies"]) {
+  for (const section of dependencySections) {
     const expected = { ...readDependencySection(source, section) };
     const actual = readDependencySection(packed, section);
     if (expected["@crucialy-rich/core"] === "workspace:^") {
