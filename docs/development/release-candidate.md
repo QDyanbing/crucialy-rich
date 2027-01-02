@@ -13,6 +13,7 @@ pnpm check:release --help
 ## 检查范围
 
 - 根 `package.json` 必须保持工程身份、private、MIT、稳定版本号与合法非空 Node 范围；两个公开包沿用已有版本、Node 范围、协议对齐规则。
+- 两个公开包之间只允许 React 绑定通过 `dependencies` 引入 `@crucialy-rich/core@workspace:^`。漏写、反向引用、自依赖或可选覆盖会在读取候选草稿前失败。归档中的版本转换和[直接导入归属](./package-artifacts.md#直接导入归属)在构建后的真实打包步骤检查。
 - 公开 React 包声明两个必需且规范化范围相同的运行时同伴。候选上下文从清单读取范围，CLI 成功时输出两项范围及必需性；不以固定默认值掩盖 peer-only 变更。
 - 从候选版本定位 `docs/release-notes/<version>.md`，不回退到固定旧草稿。要求唯一一级标题 `crucialy-rich <version> 发布说明草稿`，并保留唯一的顶层引用声明：`状态：发布候选，尚未创建 Git tag、npm 发布或 GitHub Release。`。
 - 发布草稿和两个包 README 具有唯一的二级“安装”章节，使用 `sh`、`shell` 或 `bash` 围栏代码块。按当前约定核对完整安装命令行，core/react 均引用候选版本；不是在任意正文中搜索版本字符串。
