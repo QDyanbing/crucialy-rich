@@ -1,8 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-const moduleUrl = new URL("../../../scripts/package-artifacts.mjs", import.meta.url);
-
 export function packageManifest(name = "core") {
   return JSON.parse(
     readFileSync(
@@ -24,6 +22,15 @@ export function archiveEntries() {
 }
 
 export function runPackageCheck(method: string, ...args: unknown[]) {
+  return runModuleCheck("package-artifacts", method, args);
+}
+
+export function runImportCheck(method: string, ...args: unknown[]) {
+  return runModuleCheck("package-imports", method, args);
+}
+
+function runModuleCheck(moduleName: string, method: string, args: unknown[]) {
+  const moduleUrl = new URL(`../../../scripts/${moduleName}.mjs`, import.meta.url);
   return spawnSync(
     process.execPath,
     [
