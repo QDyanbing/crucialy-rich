@@ -116,6 +116,7 @@ export function validateReleaseAlignment(root, manifests) {
       `${manifest.name} 与根 Node 范围不一致`,
     );
     assert.equal(manifest.license, root.license, `${manifest.name} 与根协议不一致`);
+    validateInternalDependencies(manifest, "workspace:^");
   }
 }
 
