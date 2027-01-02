@@ -288,7 +288,20 @@ export function validatePackageEntries(manifest, files) {
   assert.ok(manifest.types.endsWith(".d.ts"), "声明入口必须为 .d.ts");
 }
 
+function validateInternalDependencies(manifest, coreRange) {
+  if (manifest.name === "@crucialy-rich/react") {
+    const dependencies = readDependencySection(manifest, "dependencies");
+    assert.equal(
+      dependencies["@crucialy-rich/core"],
+      coreRange,
+      `@crucialy-rich/react 必须在 dependencies 中声明 @crucialy-rich/core@${coreRange}`,
+    );
+  }
+}
+
 export function validatePackedDependencies(source, packed, coreVersion) {
+  validateInternalDependencies(source, "workspace:^");
+  validateInternalDependencies(packed, `^${coreVersion}`);
   for (const section of ["dependencies", "optionalDependencies", "peerDependencies"]) {
     const expected = { ...readDependencySection(source, section) };
     const actual = readDependencySection(packed, section);
