@@ -36,3 +36,24 @@ pnpm exec vitest run tests/smoke/package-dependency-ranges.test.ts tests/smoke/p
 ## 后续远端验证
 
 2026-12-30 核对已推送基线 `82d8db0` 的 [CI 运行 51575465998](https://github.com/QDyanbing/crucialy-rich/actions/runs/51575465998)，结果成功。该记录覆盖上轮依赖声明修复，不包含本轮调试映射补强。
+
+## 2027-01-02 直接依赖归属
+
+在基线 `f659b4d` 上用内存副本复现：把 React 绑定的 Core 依赖删掉，或同时把源清单和打包清单中的范围改成 `^99.0.0`，原候选构造和打包依赖对比都能通过。工作区另有源码断言，但消费项目预先放入了两个包，不能仅凭能导入就推断清单正确。
+
+新增 6 个测试文件、54 项测试，分别覆盖内部依赖的方向、位置及版本转换，候选 CLI 的只读失败诊断，JS 与类型声明的模块提取，以及[直接导入归属](../development/package-artifacts.md#直接导入归属)。定向复验：
+
+```sh
+pnpm exec vitest run tests/smoke/package-internal-*.test.ts tests/smoke/release-internal-dependencies.test.ts tests/smoke/package-*-imports.test.ts tests/smoke/package-import-owners.test.ts
+pnpm build
+pnpm test:tarballs
+```
+
+| 归档入口               | JS 直接依赖                    | 声明直接依赖                   |
+| ---------------------- | ------------------------------ | ------------------------------ |
+| `@crucialy-rich/core`  | `marked`、`parse5`             | 无                             |
+| `@crucialy-rich/react` | `@crucialy-rich/core`、`react` | `@crucialy-rich/core`、`react` |
+
+在实际构建产物的内存副本中，分别让 Core 再导出 `react`、React 绑定再导出 `marked`，JS 和声明的四个反例都报告了本包漏声明的依赖。原文件未改动。这里统计的是入口引用，`react/jsx-runtime` 计入 `react`；未被直接引用的 `react-dom` 仍按必需同伴和 SSR 场景验证。
+
+真实归档另做四次缺包对照，分别移走 Core 使用的 `parse5`、`marked` 和 React 绑定使用的 `@crucialy-rich/core`、`react`。每次都由预期入口报告指定包缺失，恢复后 ESM、SSR、NodeNext 和 Bundler 严格声明消费通过。这里只检查当前两个单文件包的直接引用与锁定依赖，不代表任意传递依赖或 registry 全新安装认证。
